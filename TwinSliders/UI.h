@@ -1,0 +1,106 @@
+// Minimal declarations for the 32-bit Objective-C ABI on iOS 6.1.3.
+typedef signed char BOOL;
+typedef struct {float x,y;} Point;
+typedef struct {float x,y,w,h;} Rect;
+typedef struct {long long value; int scale; unsigned flags; long long epoch;} Time;
+#define R(x,y,w,h) ((Rect){x,y,w,h})
+#define C(n) objc_getClass(#n)
+extern id objc_getClass(const char*),objc_getAssociatedObject(id,const void*);
+extern void objc_setAssociatedObject(id,const void*,id,unsigned);
+extern void *class_getInstanceMethod(id,SEL), *method_setImplementation(void*,void*);
+extern const char *method_getTypeEncoding(void*);
+extern int sysctlbyname(const char*,void*,unsigned*,void*,unsigned),strcmp(const char*,const char*);
+extern void syslog(int,const char*,...);
+extern float log2f(float),exp2f(float),roundf(float);
+@interface NSObject { Class isa; }
++ (id)alloc;
++ (id)new;
+- (id)init;
+- (id)autorelease;
+- (void)release;
+- (void)dealloc;
+- (BOOL)respondsToSelector:(SEL)s;
++ (void)cancelPreviousPerformRequestsWithTarget:(id)t;
++ (void)cancelPreviousPerformRequestsWithTarget:(id)t selector:(SEL)s object:(id)obj;
+- (void)performSelector:(SEL)s withObject:(id)o afterDelay:(double)dt;
+@end
+@interface NSObject (SliderControls)
++ (id)sharedApplication;
+- (int)applicationState;
++ (id)sharedInstance;
++ (id)stringWithFormat:(id)fmt,...;
++ (id)colorWithRed:(float)r green:(float)g blue:(float)b alpha:(float)a;
++ (id)boldSystemFontOfSize:(float)size;
++ (id)buttonWithType:(int)t;
+- (id)initWithFrame:(Rect)r;
+- (Rect)bounds;
+- (void)setFrame:(Rect)r;
+- (id)window;
+- (id)layer;
+- (void)setCornerRadius:(float)x;
+- (void)addSubview:(id)v;
+- (void)bringSubviewToFront:(id)v;
+- (void)setHidden:(BOOL)b;
+- (BOOL)isHidden;
+- (void)setBackgroundColor:(id)c;
+- (void)setTextColor:(id)c;
+- (void)setTextAlignment:(int)x;
+- (void)setFont:(id)font;
+- (void)setText:(id)text;
+- (void)setTitle:(id)text forState:(unsigned)st;
+- (void)setTitleColor:(id)color forState:(unsigned)st;
+- (id)titleLabel;
+- (int)tag;
+- (void)setTag:(int)i;
+- (void)addTarget:(id)t action:(SEL)a forControlEvents:(unsigned)e;
+- (void)setValue:(float)x;
+- (float)value;
+- (void)setMinimumTrackTintColor:(id)c;
+- (void)setContinuous:(BOOL)b;
+- (void)setEnabled:(BOOL)b;
+- (BOOL)isEnabled;
+- (void)setAccessibilityLabel:(id)s;
+- (id)subviews;
+- (id)volumeSlider;
+- (id)valueForKey:(id)key;
+- (Rect)frame;
+- (Rect)trackRectForBounds:(Rect)bounds;
+- (id)superview;
+- (id)objectAtIndex:(unsigned)i;
+- (unsigned)count;
+- (BOOL)isKindOfClass:(id)c;
+- (BOOL)isTracking;
+- (id)mediaView;
+- (id)toggleButton;
+- (id)nowPlayingIconView;
+- (Point)center;
+- (void)setCenter:(Point)p;
+- (void)setNeedsLayout;
+- (void)setUserInteractionEnabled:(BOOL)b;
+- (void)setImage:(id)i;
+- (void)setContentMode:(int)i;
++ (id)imageNamed:(id)n;
++ (id)mainScreen;
+- (float)brightness;
+@end
+extern void UIGraphicsBeginImageContextWithOptions(Point,BOOL,float),UIGraphicsEndImageContext(void);
+extern id UIGraphicsGetImageFromCurrentImageContext(void);
+@interface NSObject (TSArt)
++ (id)bezierPathWithOvalInRect:(Rect)r;
++ (id)bezierPath;
++ (id)colorWithWhite:(float)white alpha:(float)alpha;
+- (void)setFill;
+- (void)setStroke;
+- (void)fill;
+- (void)stroke;
+- (void)setLineWidth:(float)w;
+- (void)setLineCapStyle:(int)cap;
+- (void)moveToPoint:(Point)p;
+- (void)addLineToPoint:(Point)p;
+- (id)currentMinimumTrackImage;
+- (id)currentMaximumTrackImage;
+- (id)currentThumbImage;
+- (void)setMinimumTrackImage:(id)i forState:(unsigned)s;
+- (void)setMaximumTrackImage:(id)i forState:(unsigned)s;
+- (void)setThumbImage:(id)i forState:(unsigned)s;
+@end

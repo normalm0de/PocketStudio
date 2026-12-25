@@ -1,0 +1,8 @@
+Package: local.alex.finecamera
+Name: FineCamera
+Version: 1.0.3
+Architecture: iphoneos-arm
+Depends: mobilesubstrate, firmware (= 6.1.3)
+Section: Tweaks
+Maintainer: Local Build <local@localhost>
+Description: Manual photo controls for the iPhone 4S rear camera.

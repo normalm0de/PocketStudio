@@ -1,0 +1,8 @@
+/ClassicLock.deb
+/build/
+/private/
+/backups/
+/.tools/
+*.sock
+*.bundle
+__pycache__/

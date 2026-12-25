@@ -1,0 +1,9 @@
+Package: local.alex.classiclock
+Name: ClassicLock
+Version: 1.0.0
+Architecture: iphoneos-arm
+Depends: mobilesubstrate, firmware (= 6.1.3)
+Section: Tweaks
+Author: Alex
+Maintainer: Local Build <local@localhost>
+Description: Full-width unlock slider and double-Home camera button on iPhone 4S.

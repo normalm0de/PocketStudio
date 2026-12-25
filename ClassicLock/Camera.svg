@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="104" viewBox="0 0 104 104">
+ <defs>
+  <linearGradient id="well" x2="0" y2="1">
+   <stop stop-color="#020305" stop-opacity=".57"/>
+   <stop offset=".52" stop-color="#050508" stop-opacity=".66"/>
+   <stop offset="1" stop-color="#050509" stop-opacity=".49"/>
+  </linearGradient>
+  <linearGradient id="rim" x2="0" y2="1">
+   <stop stop-color="#000" stop-opacity=".85"/>
+   <stop offset=".50" stop-color="#000" stop-opacity=".63"/>
+   <stop offset=".7" stop-color="#555" stop-opacity=".35"/>
+   <stop offset="1" stop-color="white" stop-opacity=".3"/>
+  </linearGradient>
+  <linearGradient id="glass" x2="0" y2="1">
+   <stop stop-color="white" stop-opacity=".16"/>
+   <stop offset="1" stop-color="white" stop-opacity=".08"/>
+  </linearGradient>
+  <path id="body" fill-rule="evenodd" d="M28 34 H35 L38 29 Q39 27 42 27 H62 Q65 27 66 29 L69 34 H76 Q80 34 80 38 V68 Q80 72 76 72 H28 Q24 72 24 68 V38 Q24 34 28 34 Z M37 52 A15 15 0 1 0 67 52 A15 15 0 1 0 37 52 Z M42.5 52 A9.5 9.5 0 1 0 61.5 52 A9.5 9.5 0 1 0 42.5 52 Z"/>
+ </defs>
+ <rect x="2" y="2" width="100" height="100" rx="22" fill="url(#well)" stroke="url(#rim)" stroke-width="2"/>
+ <path d="M6 52 V26 Q6 6 26 6 H78 Q98 6 98 26 V52Z" fill="url(#glass)"/>
+ <path d="M6 39 V26 Q6 6 26 6 H78 Q98 6 98 26 V39" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2"/>
+ <use href="#body" y="-2" fill="#000" opacity=".58"/>
+ <use href="#body" fill="white"/>
+</svg>

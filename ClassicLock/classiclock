@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Run from any directory. Default and build commands stay entirely on WSL.
+set -euo pipefail
+cd "$(dirname "$0")"
+tools=${CLASSICLOCK_BIN:-${XDG_CACHE_HOME:-$HOME/.cache}/classiclock/210562a/linux/iphone/bin}
+export PATH="$tools:${XDG_CACHE_HOME:-$HOME/.cache}/classiclock/art:$PATH"
+require_tools() {
+  for tool in clang ld ldid llvm-objdump; do
+    [[ -x "$tools/$tool" ]] || { echo "Run ./classiclock setup first" >&2; exit 1; }
+  done
+}
+case "${1:-help}" in
+  deps)
+    # Optional on a fresh Ubuntu WSL installation. This needs sudo.
+    sudo apt-get update
+    sudo apt-get install -y git curl ca-certificates xz-utils binutils dpkg-dev python3 file librsvg2-bin libtinfo6 openssh-client usbmuxd libimobiledevice-utils libusbmuxd-tools ;;
+  setup) shift; exec ./scripts/toolchain.sh "$@" ;;
+  verify)
+    # Verify package bytes and compare each installed payload with tracked files.
+    sha256sum -c SHA256SUMS
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    for v in 1.0.0 1.1.0; do
+      pkg=releases/$v/ClassicLock.deb
+      [[ $(dpkg-deb -f "$pkg" Version) == "$v" ]]
+      dpkg-deb -f "$pkg" | cmp "releases/$v/control" -
+      dpkg-deb -R "$pkg" "$tmp/$v"
+      (cd "$tmp/$v" && md5sum -c DEBIAN/md5sums)
+      base="$tmp/$v/Library/MobileSubstrate/DynamicLibraries"
+      cmp "releases/$v/ClassicLock.dylib" "$base/ClassicLock.dylib"
+      cmp ClassicLock.plist "$base/ClassicLock.plist"
+      file "$base/ClassicLock.dylib" | grep 'Mach-O armv7'
+    done
+    cmp Camera@2x.png "$tmp/1.1.0/Library/Application Support/ClassicLock/Camera@2x.png" ;;
+  art)
+    # Render a candidate separately so the released artwork remains intact.
+    mkdir -p build
+    rsvg-convert Camera.svg -o build/Camera@2x.png
+    rsvg-convert -b '#474753' Camera.svg -o build/button.png ;;
+  test) require_tools; ./test.sh ;;
+  build)
+    # Local build output is ignored. Versioned releases are never overwritten.
+    require_tools
+    ./build.sh
+    dpkg-deb -c ClassicLock.deb ;;
+  inspect)
+    # Use your local SpringBoard copy. Keep all derived Apple data private.
+    require_tools
+    sb=${2:-private/SpringBoard}
+    mkdir -p -m 700 private
+    llvm-objdump --macho --objc-meta-data "$sb" > private/meta
+    python3 verify.py private/meta
+    llvm-objdump --macho --triple=thumbv7-apple-ios -d "$sb" > private/thumb 2>private/objdump-warnings.log
+    python3 scripts/selectors.py "$sb" private/thumb > private/selectors.txt
+    grep -E ' (handleMenuButtonDoubleTap|setShowsCameraGrabber:|toggleMediaControls|setKnobWellWidth:|setKnobWellWidthToDefault)$' private/selectors.txt ;;
+  check)
+    # Safe default validation sequence. No USB connection is required.
+    ./classiclock verify
+    ./classiclock test
+    ./classiclock build ;;
+  export)
+    # Create a cloneable bundle plus an easy-to-browse snapshot of tracked files.
+    mkdir -p build
+    git bundle create build/ClassicLock.bundle HEAD main --tags
+    git bundle verify build/ClassicLock.bundle
+    git archive --format=zip --prefix=ClassicLock/ -o build/ClassicLock.zip main ;;
+  device) shift; exec ./scripts/device.sh "$@" ;;
+  push)
+    # Only an explicit push command publishes anything. Never replace a remote.
+    : "${2:?Usage: ./classiclock push git@github.com:USER/ClassicLock.git}"
+    [[ -z $(git status --porcelain) ]] || { echo 'Commit your work first'; exit 1; }
+    if ! git remote get-url origin >/dev/null 2>&1; then git remote add origin "$2"; fi
+    [[ $(git remote get-url --push origin) == "$2" ]] || { echo 'Check existing origin'; exit 1; }
+    git push -u origin main refs/tags/v1.0.0 refs/tags/v1.1.0 ;;
+  help) echo 'Local: deps | setup [archive] | verify | test | art | build | inspect [binary] | check | export'
+        echo 'Optional: device help | push <git-url>' ;;
+  *) exit 2 ;;
+esac

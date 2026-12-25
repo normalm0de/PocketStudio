@@ -45,7 +45,7 @@ static id studioRows(id self,SEL cmd){
  struct Section groups[]={
   {@"Camera", @"FineCamera adds the PRO and KIT controls to rear-camera Photo mode.",4,{7,0,3,12}},
   {@"Camera Power", @"Power Saver slows the exposure readout and turns off live analysis. Dimming works independently in Camera.",2,{1,2}},
-  {@"Photos", @"Show an EXIF button when viewing a photo.",1,{4}},
+  {@"Photos", @"Show EXIF in the Photos Edit toolbar.",1,{4}},
   {@"App Switcher", @"The flashlight appears beside the volume and brightness sliders.",2,{11,6}},
   {@"Notification Center", @"Show free space, estimated photo count, battery health and cycle count.",1,{5}},
   {@"Home & Lock Screens", @"Use the classic unlock slider and double-press Home for the camera shortcut when Classic Lock is on.",2,{9,10}},

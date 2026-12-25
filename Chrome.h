@@ -37,7 +37,7 @@ static id face(int mode){
  faces[mode]=[[img stretchableImageWithLeftCapWidth:9 topCapHeight:16]retain];
  return faces[mode];
 }
-static void chrome(id b){
+static inline void chrome(id b){
  [b setBackgroundColor:chromeColor(0,0,0,0)];
  [b setBackgroundImage:face(0) forState:0];
  [b setBackgroundImage:face(1) forState:1];

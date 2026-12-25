@@ -6,7 +6,7 @@ extern void *CGImageSourceCreateWithURL(id,id);
 extern id CGImageSourceCopyPropertiesAtIndex(void*,unsigned,id);
 extern void CFRelease(void*);
 @interface NSObject (Studio)
-- (id)currentAsset;
+- (id)initWithBarButtonSystemItem:(int)item target:(id)t action:(SEL)a;
 - (id)mainFileURL;
 - (id)pathForImageFile;
 + (id)fileURLWithPath:(id)p;
@@ -59,12 +59,13 @@ static id option(int i){
  id names[]={@"Camera readout",@"Power saver",@"Dim after 60 s",@"Volume shortcut",@"Photo EXIF",@"Status panel",@"Switcher tools",@"FineCamera",@"AirBadge",@"NoSpot",@"ClassicLock",@"TwinSliders",@"Max JPEG request"};
  return names[i];
 }
-@interface PSStudioTools:NSObject { @public id host, panel; }
+static char assetKey;
+@interface PSStudioTools:NSObject
 @end
 @implementation PSStudioTools
 - (void)exif:(id)sender{
  @try{
- id a=[host currentAsset];
+ id a=objc_getAssociatedObject(self,&assetKey);
  id url=[a respondsToSelector:@selector(mainFileURL)]?[a mainFileURL]:0;
  if(!url && [a respondsToSelector:@selector(pathForImageFile)] && [a pathForImageFile])url=[C(NSURL) fileURLWithPath:[a pathForImageFile]];
  void *src=url?CGImageSourceCreateWithURL(url,0):0;
@@ -83,25 +84,42 @@ static id option(int i){
 @end
 #include "Native.inc"
 static char marker;
-static PSStudioTools *helper(id o){
- PSStudioTools *h=objc_getAssociatedObject(o,&marker);
- if(!h){h=[[PSStudioTools new]autorelease];h->host=o;objc_setAssociatedObject(o,&marker,h,1);}
+static PSStudioTools *helper(id editor){
+ PSStudioTools *h=objc_getAssociatedObject(editor,&marker);
+ if(!h){h=[[PSStudioTools new]autorelease];objc_setAssociatedObject(editor,&marker,h,1);}
  return h;
 }
-static void (*photos)(id,SEL);
-static void browser(id o,SEL s){
- photos(o,s);if(!yes(@"Photo EXIF",1))return;
- id v=[o view]; if(objc_getAssociatedObject(v,&marker))return;
- id b=[C(UIButton)buttonWithType:0]; [b setFrame:R(8,52,54,34)];
- chrome(b);
- [b setTitle:@"EXIF" forState:0];[[b titleLabel]setFont:[C(UIFont)boldSystemFontOfSize:12]];
- [b addTarget:helper(o) action:@selector(exif:) forControlEvents:64];[v addSubview:b];objc_setAssociatedObject(v,&marker,b,1);
+static void (*editStart)(id,SEL,id,id,id);
+static id (*photos)(id,SEL);
+static void captureAsset(id editor,SEL cmd,id asset,id proxy,id completion){
+ // Keep the original asset with this editor, never the last browser selection.
+ objc_setAssociatedObject(helper(editor),&assetKey,asset,1);
+ editStart(editor,cmd,asset,proxy,completion);
+}
+static id editItems(id editor,SEL cmd){
+ id items=photos(editor,cmd);
+ if(!yes(@"Photo EXIF",1)||![items count])return items;
+ id result=[[items mutableCopy]autorelease];
+ id space=[[[C(UIBarButtonItem)alloc]initWithBarButtonSystemItem:5 target:0 action:0]autorelease];
+ id info=[[[C(UIBarButtonItem)alloc]initWithTitle:@"EXIF" style:1 target:helper(editor) action:@selector(exif:)]autorelease];
+ [result insertObject:space atIndex:[result count]];
+ [result insertObject:info atIndex:[result count]];
+ return result;
+}
+static void installEditor(void){
+ id cls=C(PLEditPhotoController);
+ void *start=class_getInstanceMethod(cls,@selector(startEditingAsset:proxyImage:completion:));
+ void *items=class_getInstanceMethod(cls,@selector(_startToolbarItems));
+ if(!start||!items||strcmp(method_getTypeEncoding(start),"v20@0:4@8@12@?16")||
+    strcmp(method_getTypeEncoding(items),"@8@0:4"))return;
+ editStart=method_setImplementation(start,captureAsset);
+ photos=method_setImplementation(items,editItems);
 }
 #include "Shade.inc"
 #define HOOK(c,sel,old,fn) do{void *m=class_getInstanceMethod(C(c),@selector(sel));if(m)old=method_setImplementation(m,fn);}while(0)
 __attribute__((constructor)) static void start(void){
  nativeSettings();
- if(!C(SpringBoard)){HOOK(PLPhotoBrowserController,viewDidAppear,photos,browser);}
+ if(!C(SpringBoard))installEditor();
  HOOK(SBBulletinListView,layoutForOrientation:,orientation,laidOut);
  HOOK(SBBulletinListController,finishShowingListView,finish,appeared);
  HOOK(SBBulletinListController,prepareToShowListViewAnimated:aboveBanner:,notify,nc);

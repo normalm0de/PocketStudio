@@ -122,6 +122,14 @@ static Obj method(Obj cls,const char *name,const char *type) {
     return actual && !strcmp(actual,type) ? m : 0;
 }
 __attribute__((constructor)) static void install(void) {
+#ifndef MOCK
+    Obj str=objc_getClass("NSString");
+    Obj path=send(Obj(*)(Obj,Sel,const char*))(str,S("stringWithUTF8String:"),"/var/mobile/Library/Preferences/local.alex.studio.plist");
+    Obj key=send(Obj(*)(Obj,Sel,const char*))(str,S("stringWithUTF8String:"),"ClassicLock");
+    Obj prefs=send(Obj(*)(Obj,Sel,Obj))(objc_getClass("NSDictionary"),S("dictionaryWithContentsOfFile:"),path);
+    Obj option=send(Obj(*)(Obj,Sel,Obj))(prefs,S("objectForKey:"),key);
+    if(option && !yes(option,"boolValue"))return;
+#endif
     if (!matches("hw.machine","iPhone4,1") || !matches("kern.osversion","10B329")) return;
     Obj app=objc_getClass("SpringBoard"),ctrl=objc_getClass("SBAwayController");
     Obj v=objc_getClass("SBAwayView"),b=objc_getClass("SBAwayLockBar");
@@ -151,6 +159,6 @@ __attribute__((constructor)) static void install(void) {
     originalGrabber=(Setter)method_setImplementation(g,(IMP)grabber);
     method_setImplementation(t,(IMP)tap);
     originalAllowed=(Query)method_setImplementation(a,(IMP)allowed);
-    syslog(5,"ClassicLock 1.1.0: active");
+    syslog(5,"ClassicLock 1.1.1: active");
 }
 #endif

@@ -1,0 +1,27 @@
+#!/bin/bash
+# Verify each package and never replay a failed dpkg operation automatically.
+set -euo pipefail
+cd "$(dirname "$0")"
+sha256sum -c SHA256SUMS >/dev/null
+stage="/var/tmp/studio.$RANDOM.$RANDOM"
+./usb "mkdir -m700 $stage"
+gzip -c Monitor/idle | ./usb "cd $stage && gzip -dc >idle && chmod 700 idle"
+for file in packages/current/*.deb; do
+ name=${file##*/}
+ # Keep writes small enough for the old USB bridge.
+ python3 - "$file" <<'PY' | ./usb "cat >$stage/$name"
+import sys,time
+with open(sys.argv[1],'rb') as f:
+ while part:=f.read(2048):
+  sys.stdout.buffer.write(part);sys.stdout.buffer.flush();time.sleep(.045)
+PY
+ ./usb "cat $stage/$name" | cmp - "$file"
+done
+./usb "cd $stage && dpkg --no-act -i *.deb"
+status=$(./usb "cd $stage && ./idle")
+echo "$status"
+grep -q 'device busy=0' <<<"$status"
+if grep -q 'camera foreground=1' <<<"$status" && [[ ${1:-} != --confirmed-idle ]]; then
+ echo "Wait for Camera to close. Staged in $stage"; exit 2
+fi
+./usb "cd $stage && ./idle |grep 'device busy=0' && dpkg -i *.deb && dpkg -V local.alex.studio local.alex.airbadge local.alex.finecamera local.alex.classiclock local.alex.twinsliders local.alex.nospot && rm *.deb idle && cd / && rmdir $stage && killall -TERM SpringBoard"

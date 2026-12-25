@@ -1,0 +1,8 @@
+Package: local.alex.studio
+Name: PocketStudio
+Version: 1.0.1
+Architecture: iphoneos-arm
+Depends: mobilesubstrate, firmware (= 6.1.3)
+Section: Tweaks
+Maintainer: Local Build <local@localhost>
+Description: Settings, Notification Center and Photos inspector for iOS 6.

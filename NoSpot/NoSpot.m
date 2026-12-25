@@ -33,7 +33,9 @@ static id indicator(id o,SEL s,int i){
  return blank;
 }
 #define M(c,s) class_getInstanceMethod(objc_getClass(#c),@selector(s))
+#include "../Options.h"
 __attribute__((constructor)) static void install(void){
+ if(!enabled(@"NoSpot",1))return;
  controller=objc_getClass("SBIconController");
  void *a=M(SBIconScrollView,setContentOffset:),*b=M(SBIconController,scrollToIconListAtIndex:animate:),*c=M(SpringBoard,goToSpotlight:),*d=M(SBIconListPageControl,_pageIndicatorImageForPage:),*e=M(SBIconListPageControl,_pageIndicatorCurrentImageForPage:);
  if(!a||!b||!c||!d||!e)return;

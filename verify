@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eo pipefail
+cd "$(dirname "$0")"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+sha256sum -c SHA256SUMS >/dev/null
+for deb in packages/current/*.deb; do
+ dpkg-deb -x "$deb" "$tmp"
+ pkg=$(dpkg-deb -f "$deb" Package)
+ ./usb "dpkg -V $pkg && dpkg-query -W $pkg"
+done
+while read -r -d '' f; do
+ path=${f#"$tmp"}
+ ./usb "gzip -c '$path'" </dev/null|gzip -dc|cmp - "$f"
+ echo "Verified $path"
+done < <(find "$tmp" -type f -print0)

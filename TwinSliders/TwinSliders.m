@@ -1,4 +1,6 @@
 #include "UI.h"
+#include "../Options.h"
+#include "tools.inc"
 static char key;
 static id (*views)(id,SEL);
 static void (*layout)(id,SEL),(*appear)(id,SEL,int);
@@ -28,24 +30,39 @@ static id sunImage(void){
 
 
 @interface TSControls:NSObject {
-@public id light,volume,sun,speaker;
+@public id light,volume,sun,speaker,lamp,rotate; BOOL lit;
 }
 @end
 static void alignTracks(TSControls *t);
 @implementation TSControls
-- (void)settled:(id)page{
- if(objc_getAssociatedObject(page,&key)!=self)return;
- alignTracks(self);
- for(int i=0;i<2;i++){
-  id slider=i?light:volume;
-  id children=[slider subviews];
-  for(unsigned j=0;j<[children count];j++){
-   id child=[children objectAtIndex:j];
-   if([child isHidden])continue;
-   Rect f=[child frame]; float x=[slider frame].x+f.x;
-   syslog(5,"TwinSliders: row %d child %d x2=%d..%d h2=%d",i,j,(int)roundf(x*2),(int)roundf((x+f.w)*2),(int)roundf(f.h*2));
-  }
+- (void)settled:(id)page{alignTracks(self);}
+- (void)dealloc{[lamp release];[super dealloc];}
+- (void)turnOff:(id)sender{
+ [C(NSObject)cancelPreviousPerformRequestsWithTarget:self selector:@selector(turnOff:) object:0];
+ @try{
+ if(lit && setTorch(0))lit=0;
+ [lamp setTitle:lit?@"Retry":@"LED" forState:0];
+ }@catch(id e){[lamp setTitle:@"Retry" forState:0];}
+}
+- (void)tap:(id)sender{
+ @try{
+ if(sender==rotate){
+ id m=[C(SBOrientationLockManager) sharedInstance];
+ if([m isLocked])[m unlock];else [m lock];
+ [rotate setTitle:[m isLocked]?@"Fixed":@"Rotate" forState:0];return;
  }
+ if(lit){[self turnOff:0];return;}
+ lit=setTorch(1);
+ [lamp setTitle:lit?@"Off":@"Busy" forState:0];
+ if(lit)[self performSelector:@selector(turnOff:) withObject:0 afterDelay:60];
+ }@catch(id e){[sender setTitle:@"Busy" forState:0];}
+}
+- (id)tool:(id)v title:(id)name{
+ id button=[C(UIButton)buttonWithType:0];
+ [button setTitle:name forState:0];[[button titleLabel]setFont:[C(UIFont)boldSystemFontOfSize:11]];
+ [button setBackgroundColor:[C(UIColor)colorWithWhite:0 alpha:.48]];
+ [[button layer]setCornerRadius:6];[button addTarget:self action:@selector(tap:) forControlEvents:64];
+ [v addSubview:button];return button;
 }
 @end
 static id item(id host,id cls){
@@ -67,6 +84,7 @@ static id pages(id bar,SEL s){
   if(![v isKindOfClass:C(SBAirPlayBarView)] || objc_getAssociatedObject(v,&key))continue;
   TSControls *t=[TSControls new];
   objc_setAssociatedObject(v,&key,t,1);
+  if(enabled(@"Switcher tools",1)){t->lamp=[[t tool:v title:@"LED"]retain];t->rotate=[t tool:v title:@"Rotate"];}
   t->light=item(v,C(SBAppSwitcherSlider));
   t->volume=[v volumeSlider];
   t->sun=item(v,C(UIImageView));
@@ -114,8 +132,7 @@ static void alignTracks(TSControls *t){
   [t->light setFrame:f];
   b=rail(t->light);
  }
- syslog(5,"TwinSliders: track edges (2x pixels) volume %d..%d brightness %d..%d",
- (int)roundf(a.x*2),(int)roundf((a.x+a.w)*2),(int)roundf(b.x*2),(int)roundf((b.x+b.w)*2));
+
 }
 static void adjust(id v,SEL s){
  layout(v,s);
@@ -128,6 +145,11 @@ static void adjust(id v,SEL s){
  [[v valueForKey:@"speakerIcon"] setHidden:1];
  float right=track.x+track.w;
  track.x=40;
+ if(t->lamp){
+  [t->lamp setFrame:R(right-44,upper-17,44,34)];
+  [t->rotate setFrame:R(right-44,lower-17,44,34)];
+  right-=51;
+ }
  track.w=right-track.x;
  [t->volume setFrame:R(track.x,upper-track.h*.5f,track.w,track.h)];
  [t->light setFrame:R(track.x,lower-track.h*.5f,track.w,track.h)];
@@ -140,7 +162,9 @@ static void adjust(id v,SEL s){
  }
 }
 #define M(c,s) class_getInstanceMethod(C(c),@selector(s))
+
 __attribute__((constructor)) static void install(void){
+ if(!enabled(@"TwinSliders",1))return;
  void *a=M(SBNowPlayingBar,views),*b=M(SBAirPlayBarView,layoutSubviews),*d=M(SBNowPlayingBar,shouldScrollCancelInContentForView:),*e=M(SBNowPlayingBar,viewAtIndexDidAppear:);
  if(!a||!b||!M(SBAirPlayBarView,volumeSlider)||!d||!e||!C(SBAppSwitcherSlider)||!C(SBAppSwitcherVolumeSlider)||!M(SBNowPlayingBar,_brightnessSliderChanged:)||!M(SBNowPlayingBar,_brightnessSliderTouchEnded:))return;
  layout=method_setImplementation(b,adjust);

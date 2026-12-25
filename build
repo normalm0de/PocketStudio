@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+export PATH="$HOME/.cache/classiclock/210562a/linux/iphone/bin:$PATH"
+mkdir -p packages/current
+for name in ClassicLock NoSpot AirBadge TwinSliders Studio FineCamera; do
+ (cd "$name"; sh build.sh)
+ cp "$name/$name.deb" packages/current/
+done
+sha256sum packages/*/*.deb > SHA256SUMS

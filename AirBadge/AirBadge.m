@@ -32,7 +32,9 @@ static id badge(id self,SEL cmd,int style){
  if(!logged && result){logged=1;syslog(5,"AirBadge: rendered 5 bars, style %d, carrier artwork %d",style,logo!=0);}
  return result?:original(self,cmd,style);
 }
+#include "../Options.h"
 __attribute__((constructor)) static void install(void){
+ if(!enabled(@"AirBadge",1))return;
  id cls=C(UIStatusBarAirplaneModeItemView);
  if(!cls)return;
  SEL sel=@selector(contentsImageForStyle:);

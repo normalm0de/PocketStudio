@@ -1,4 +1,5 @@
 #include "Legacy.h"
+#include "Studio.h"
 #define F(...) [C(NSString) stringWithFormat:__VA_ARGS__]
 #define ctl [C(PLCameraController) sharedInstance]
 #define color(r,g,b,a) [C(UIColor) colorWithRed:r green:g blue:b alpha:a]
@@ -28,6 +29,7 @@ static id dialImage(BOOL thumb,id fill) {
 // iOS 6 exposes custom mode only after manual support is enabled.
 // The time/gain setters stage a pair. Mode 0 simply freezes autoexposure.
 static void exposureLog(id d,const char *phase) {
+    if(phase[0]!='w')return;
     Time t=[d exposureDuration];
     syslog(5,"FineCamera: %s mode=%d duration=%lld/%d gain=%.2f",phase,[d exposureMode],t.value,t.scale,[d exposureGain]);
 }
@@ -36,7 +38,20 @@ static id exposureState(id d) {
     return mode==3?@"Manual":mode==0?@"Locked":@"Auto";
 }
 // Keep the requested pair only for this rear-photo session.
-static id manualDevice;
+static id manualDevice,activePanel;
+@interface NSObject (TypeCheck)
+- (BOOL)isKindOfClass:(id)c;
+@end
+static BOOL fullQuality;
+static void (*originalRequest)(id,SEL,id);
+static void request(id o,SEL s,id r){
+ @try {
+  if(fullQuality && [r isKindOfClass:C(AVCaptureStillImageRequest)] && ![r isHDRImage]){
+    [r setJpegQuality:1.f];[r setJpegQualitySpecified:1];
+  }
+ }@catch(id ex){}
+ originalRequest(o,s,r);
+}
 static Time savedTime;
 static float savedGain;
 static BOOL configureManual(id d,int field,float x) {
@@ -84,19 +99,38 @@ static void restoreExposure(id c) {
     float initialBias,initialSat,initialContrast,initialTemp;
     BOOL baseline;
     int retries;
+    id kitButton,kit,run,hud,guide,scope,level,motion,output,session;
+    int scopeMode,gridMode,series,bracket,interval,waiting;
+    float baseSpeed,beforeDim,dimValue;
+    double lastUse,lastFrame,messageUntil;
+    BOOL shortcut,showMeter,eco,dimmed,allowDim,monitoring,staged;
 }
 - (void)layout;
 - (void)refresh;
 - (void)cancel;
+- (void)apply:(float)x op:(int)op;
+- (void)suspend:(id)e;
+- (float)value;
+- (id)label:(float)x;
 - (void)checkExposure:(id)sender;
 @end
 @implementation FCPanel
+#include "Scope.inc"
+#include "Kit.inc"
+- (BOOL)volumeShortcut{
+ [self wake];if(!shortcut || !expanded || !available(host) || remaining)return 0;
+ if(field==FX||field==FY||field==AF){field=AF;[self apply:0 op:1];return 1;}
+ if(field==Speed||field==Gain||field==AE){field=AE;[self apply:0 op:1];return 1;}
+ return 0;
+}
 - (id)button:(id)parent title:(id)name tag:(int)n rect:(Rect)r {
     id b=[C(UIButton) buttonWithType:0];
     [b setFrame:r]; [b setTag:n]; [b setTitle:name forState:0];
     [b setTitleColor:white forState:0]; [b setTitleColor:accent forState:1];
     [b setBackgroundColor:keyColor]; [[b layer] setCornerRadius:5];
     [[b titleLabel] setFont:[C(UIFont) boldSystemFontOfSize:n==40||n==41?22:12]];
+    [[b layer]setBorderWidth:.5];[[b layer]setBorderColor:[color(.51,.54,.57,1)CGColor]];
+    [[b titleLabel]setShadowColor:color(0,0,0,1)];[[b titleLabel]setShadowOffset:(Point){0,-1}];
     [b addTarget:self action:@selector(pressed:) forControlEvents:64];
     [parent addSubview:b]; return b;
 }
@@ -104,6 +138,7 @@ static void restoreExposure(id c) {
     host=v; delay=3;
     [[C(NSNotificationCenter) defaultCenter] addObserver:self selector:@selector(suspend:)
         name:@"UIApplicationWillResignActiveNotification" object:0];
+    #include "KitUI.inc"
     pro=[self button:v title:@"PRO" tag:1 rect:R(8,54,55,34)];
     [pro setBackgroundColor:dark]; [pro setTitleColor:accent forState:0];
     box=[[[C(UIView) alloc] initWithFrame:R(8,235,304,169)] autorelease];
@@ -141,10 +176,13 @@ static void restoreExposure(id c) {
         Rect r=[host bounds];
         BOOL ok=available(host) && r.w>=310 && r.h>=300;
         if(!ok){if([host cameraMode]!=0 || [[ctl currentDevice] position]!=1)manualDevice=0; expanded=0; [self cancel];}
-        [pro setHidden:!ok]; [box setHidden:!expanded];
+        [kitButton setHidden:!ok||series];[pro setHidden:!ok||series];
+        if(!ok && monitoring)[self suspend:0];
+        if(!ok){[kit setHidden:1];[hud setHidden:1];[guide setHidden:1];[level setHidden:1];}
+        if(ok){[self beginMeter];[guide setFrame:R(0,44,r.w,r.h-114)];[kit setFrame:R((r.w-304)/2,r.h-279,304,205)];} [box setHidden:!expanded];
         if(ok) {
             [box setFrame:R((r.w-304)/2,r.h-239,304,169)];
-            id top=expanded?box:pro;
+            id top=series?run:![kit isHidden]?kit:expanded?box:pro;
             if([[host subviews] lastObject]!=top)[host bringSubviewToFront:top];
         }
     } @finally {busy=0;}
@@ -295,7 +333,9 @@ static void restoreExposure(id c) {
     @try {
         if(!manualDevice || [ctl currentDevice]!=manualDevice || !available(host) ||
            [[C(UIApplication) sharedApplication] applicationState]!=0)return;
-        if(![host hasInFlightCaptures] && ![host irisIsClosed] && [manualDevice exposureMode]!=3){
+        Time actual=[manualDevice exposureDuration];
+        BOOL drift=actual.scale<=0 || actual.value<=0 || actual.value*savedTime.scale!=actual.scale*savedTime.value || [manualDevice exposureGain]!=savedGain;
+        if(![host hasInFlightCaptures] && ![host irisIsClosed] && ([manualDevice exposureMode]!=3||drift)){
             if(retries>=3){
                 manualDevice=0;
                 [readout setText:@"Exposure reset · reselect shutter"];
@@ -314,11 +354,16 @@ static void restoreExposure(id c) {
     if(remaining){[C(NSObject) cancelPreviousPerformRequestsWithTarget:self selector:@selector(tick:) object:0];remaining=0;}
 }
 - (void)suspend:(id)notification {
+    if(activePanel==self)activePanel=0;
+    fullQuality=0;monitoring=0;[self wake];[self stopSeries];[self stopScope];
+    [motion stopDeviceMotionUpdates];[motion release];motion=0;
+    [hud setHidden:1];[kit setHidden:1];[level setHidden:1];[guide setHidden:1];gridMode=0;
     manualDevice=0; [self cancel];
     [C(NSObject) cancelPreviousPerformRequestsWithTarget:self];
     expanded=0; [box setHidden:1];
 }
 - (void)dealloc {
+    if(activePanel==self)activePanel=0;
     [[C(NSNotificationCenter) defaultCenter] removeObserver:self];
     [super dealloc];
 }
@@ -340,7 +385,14 @@ static void restoreExposure(id c) {
 }
 - (void)pressed:(id)b {
     @try {
-        int n=[b tag];
+        int n=[b tag];[self wake];
+        if(n==30){[self stopScope];gridMode=0;[guide setHidden:1];}
+        if(n==99){[self stopSeries];return;}
+        if(series)return;
+        if((n==2||n>=50)&&available(host)){
+         [self cancel];if(!baseline){id d=[ctl currentDevice];initialBias=[d autoExposureBias];initialTemp=[d whiteBalanceTemperature];initialSat=[d saturation];initialContrast=[d contrast];baseline=1;}
+         [self kitAction:n];return;}
+        [kit setHidden:1];
         BOOL running=remaining>0; [self cancel];
         if(n==32 || (n==1 && expanded)){expanded=0;[self layout];return;}
         if(!available(host))return;
@@ -377,6 +429,11 @@ static void restoreExposure(id c) {
 }
 @end
 
+static void (*sendEvent)(id,SEL,id);
+static void activity(id app,SEL sel,id event){
+ if(activePanel)[activePanel wake];
+ sendEvent(app,sel,event);
+}
 static char key;
 static void (*oldLayout)(id,SEL);
 static void refreshView(id view) {
@@ -399,7 +456,7 @@ static void layout(id view,SEL cmd) {
 static void preview(id view,SEL cmd,id c) {
     oldPreview(view,cmd,c);
     refreshView(view);
-    syslog(5,"FineCamera: preview mode=%d position=%d eligible=%d",[view cameraMode],[[ctl currentDevice] position],available(view));
+    [objc_getAssociatedObject(view,&key) beginMeter];
 }
 static void move(id view,SEL cmd) {
     oldMove(view,cmd);
@@ -416,7 +473,14 @@ static void photo(id view,SEL cmd,id c) {
     oldPhoto(view,cmd,c);
 }
 static void (*oldShutter)(id,SEL),(*oldCapture)(id,SEL);
+static void (*oldDown)(id,SEL),(*oldUp)(id,SEL);
+static id consumed;
+static void down(id v,SEL s){
+ if([objc_getAssociatedObject(v,&key) volumeShortcut]){consumed=v;return;}consumed=0;oldDown(v,s);
+}
+static void up(id v,SEL s){if(consumed==v){consumed=0;return;}oldUp(v,s);}
 static void shutter(id view,SEL cmd) {
+    [objc_getAssociatedObject(view,&key) wake];
     @try {if(manualDevice && available(view))restoreExposure(ctl);}
     @catch(id e){syslog(4,"FineCamera: shutter check failed");}
     oldShutter(view,cmd);
@@ -430,7 +494,9 @@ static int matches(const char *name,const char *expected) {
     char b[64]={0};unsigned size=sizeof b;
     return !sysctlbyname(name,b,&size,0,0)&&size<sizeof b&&!strcmp(b,expected);
 }
+
 __attribute__((constructor)) static void loadPanel(void) {
+ if(!enabled(@"FineCamera",1))return;
     if(!matches("hw.machine","iPhone4,1")||!matches("kern.osversion","10B329"))return;
     id cls=C(PLCameraView);
     if(!cls||!C(PLCameraController))return;
@@ -446,6 +512,12 @@ __attribute__((constructor)) static void loadPanel(void) {
     void *sh=class_getInstanceMethod(cls,@selector(_shutterButtonClicked));
     void *cap=class_getInstanceMethod(C(PLCameraController),@selector(capturePhoto));
     if(!sh||!cap||strcmp(method_getTypeEncoding(sh),"v8@0:4")||strcmp(method_getTypeEncoding(cap),"v8@0:4"))return;
+    void *dn=class_getInstanceMethod(cls,@selector(_handleVolumeButtonDown)),*upm=class_getInstanceMethod(cls,@selector(_handleVolumeButtonUp));
+    if(dn&&upm){oldDown=method_setImplementation(dn,down);oldUp=method_setImplementation(upm,up);}
+    void *rq=class_getInstanceMethod(C(AVCaptureStillImageOutput),@selector(configureAndInitiateCopyStillImageForRequest:));
+    if(rq&&!strcmp(method_getTypeEncoding(rq),"v12@0:4@8"))originalRequest=method_setImplementation(rq,request);
+    void *events=class_getInstanceMethod(C(UIApplication),@selector(sendEvent:));
+    if(events && !strcmp(method_getTypeEncoding(events),"v12@0:4@8"))sendEvent=method_setImplementation(events,activity);
     oldShutter=method_setImplementation(sh,shutter);
     oldCapture=method_setImplementation(cap,capture);
     oldPreview=method_setImplementation(a,preview);
@@ -453,5 +525,5 @@ __attribute__((constructor)) static void loadPanel(void) {
     oldStop=method_setImplementation(c,stop);
     oldMove=method_setImplementation(d,move);
     oldLayout=method_setImplementation(m,layout);
-    syslog(5,"FineCamera: loaded 1.0.3");
+    syslog(5,"FineCamera: loaded 1.1.1");
 }

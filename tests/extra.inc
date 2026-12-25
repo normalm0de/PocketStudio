@@ -57,4 +57,5 @@
 #include "render.inc"
 #include "device.inc"
 #include "respring.inc"
+#include "resume.inc"
  [vc release];

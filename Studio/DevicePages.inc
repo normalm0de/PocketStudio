@@ -8,7 +8,6 @@
 - (id)readDetail:(id)row;
 @end
 static id healthClass;
-static char deviceRowsKey;
 static id detailValue(id self,SEL cmd,id row){return [row propertyForKey:@"studioValue"];}
 static id metric(id rows,id owner,id name,id value){
  id row=[C(PSSpecifier)preferenceSpecifierNamed:name target:owner set:0 get:@selector(readDetail:) detail:0 cell:4 edit:0];
@@ -35,8 +34,8 @@ static void batteryRows(id self,id rows){
 }
 #include "Usage.inc"
 static id deviceRows(id self,SEL cmd){
- id rows=objc_getAssociatedObject(self,&deviceRowsKey);if(rows)return rows;
- rows=[C(NSMutableArray)array];objc_setAssociatedObject(self,&deviceRowsKey,rows,1);
+ id rows=objc_getAssociatedObject(self,&rowsKey);if(rows)return rows;
+ rows=[C(NSMutableArray)array];objc_setAssociatedObject(self,&rowsKey,rows,1);
  [self setTitle:@"Battery"];batteryRows(self,rows);
  [self setSpecifiers:rows];return rows;
 }
@@ -51,7 +50,7 @@ static id deviceClass(const char *name){
  id cls=objc_allocateClassPair(C(PSListController),name,0);
  if(!cls)return 0;
  class_addMethod(cls,@selector(tableView:willDisplayCell:forRowAtIndexPath:),displayMetric,"v20@0:4@8@12@16");
- class_addMethod(cls,@selector(specifiers),deviceRows,"@8@0:4");
+ registerRows(cls,deviceRows);
  class_addMethod(cls,@selector(readDetail:),detailValue,"@12@0:4@8");
  objc_registerClassPair(cls);return cls;
 }

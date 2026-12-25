@@ -4,7 +4,7 @@ This revision targets iPhone4,1 (N94AP) on iOS 6.1.3 build 10B329, Darwin 13.0.0
 
 ## WSL release
 
-The complete setup includes eight packages. Studio 1.6.1 integrates storage into General → Usage. StudioLoop adds the animated lock screen, translucent linen Notification Center and manual Demo launch. Pocket Utilities exposes Demo and Field Test. The remaining packages are ClassicLock, AirBadge, FineCamera, NoSpot and TwinSliders.
+The complete setup includes eight packages. Studio 1.6.2 integrates storage into General → Usage. StudioLoop adds the animated lock screen, translucent linen Notification Center and manual Demo launch. Pocket Utilities exposes Demo and Field Test. The remaining packages are ClassicLock, AirBadge, FineCamera, NoSpot and TwinSliders.
 
 Use `./verify --all` for a read-only comparison with the phone. The checked-in packages are ready for installation. To rebuild all eight from source, install the pinned Pillow dependency into .lib, make DejaVu Sans Bold available, and run `./build --all` with the iOS toolchain described below. Run `./install --all` only when intentionally installing all eight packages. It restarts SpringBoard and leaves existing media alone. Omitting `--all` keeps the original six-package workflow.
 

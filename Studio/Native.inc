@@ -22,10 +22,22 @@ extern BOOL class_addMethod(id,SEL,void*,const char*);
 - (id)readStudio:(id)row;
 - (void)setSpecifiers:(id)x;
 @end
+// PSListController discards its section map on resume. Invalidate our
+// generated rows first so the next specifiers call also rebuilds that map.
+static char rowsKey;
+extern void *method_getImplementation(void *method);
+static void reloadStudioRows(id self,SEL cmd){
+ objc_setAssociatedObject(self,&rowsKey,0,1);
+ void (*reload)(id,SEL)=method_getImplementation(class_getInstanceMethod(C(PSListController),cmd));
+ reload(self,cmd);
+}
+static void registerRows(id cls,void *builder){
+ class_addMethod(cls,@selector(specifiers),builder,"@8@0:4");
+ class_addMethod(cls,@selector(reloadSpecifiers),reloadStudioRows,"v8@0:4");
+}
 #include "DevicePages.inc"
 #include "Respring.inc"
 static id details;
-static char rowsKey;
 static id getOption(id self,SEL cmd,id row){
  int i=[[row propertyForKey:@"studioKey"]intValue];
  return [C(NSNumber) numberWithBool:yes(option(i),i==0||(i>=4&&i<12))];
@@ -102,7 +114,7 @@ static void nativeSettings(void){
  watchUsage();healthClass=deviceClass("PSStudioBattery");
  details=objc_allocateClassPair(C(PSListController),"AlexStudioController",0);
  if(!details)return;
- class_addMethod(details,@selector(specifiers),studioRows,"@8@0:4");
+ registerRows(details,studioRows);
  class_addMethod(details,@selector(readStudio:),getOption,"@12@0:4@8");
  class_addMethod(details,@selector(writeStudio:row:),setOption,"v16@0:4@8@12");
  class_addMethod(details,@selector(saveStudioOptions:),saveOptions,"c12@0:4@8");

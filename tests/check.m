@@ -26,6 +26,7 @@ extern char *dlerror(void);
 - (void)moveToPoint:(Point)p;
 - (void)drawInRect:(Rect)r;
 - (void)reloadData;
+- (void)reloadSpecifiers;
 - (id)table;
 - (id)class;
 - (int)numberOfSectionsInTableView:(id)t;

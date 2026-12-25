@@ -1,6 +1,10 @@
 #include "../FineCamera/Legacy.h"
 @interface NSObject (Loop)
 - (BOOL)dimmed;
+- (BOOL)isEqualToString:(id)path;
+- (void)clearChargingViewTimer;
+- (void)_chargingViewTimerFired;
+- (id)chargingView;
 - (void)insertSubview:(id)v atIndex:(int)i;
 - (void)setUserInteractionEnabled:(BOOL)b;
 - (void)setImage:(id)i;
@@ -43,16 +47,53 @@ static void update(id self,BOOL asleep){
  objc_setAssociatedObject(self,&key,base,1);
  [center startAnimating];
 }
+// SpringBoard alone checks this sentinel for retail playback.
+// DemoApp runs in its own process and can still open the real movie.
+static BOOL (*exists)(id,SEL,id);
+static BOOL visibleFile(id self,SEL cmd,id path){
+ if([path isEqualToString:@"/var/mobile/Demo.mov"] ||
+    [path isEqualToString:@"/private/var/mobile/Demo.mov"]){
+  syslog(5,"StudioLoop: suppressed retail movie check");
+  return 0;
+ }
+ return exists(self,cmd,path);
+}
+static void (*show)(id,SEL);
+static void cancelFade(id view){
+ [C(NSObject) cancelPreviousPerformRequestsWithTarget:view selector:@selector(_chargingViewTimerFired) object:0];
+}
+static void scheduleFade(id view){
+ cancelFade(view);
+ if([view window]&&![view dimmed]&&[view chargingView]){
+  [view clearChargingViewTimer];
+  [view performSelector:@selector(_chargingViewTimerFired) withObject:0 afterDelay:2.0];
+  syslog(5,"StudioLoop: scheduled battery fade");
+ }
+}
+static void charging(id self,SEL cmd){
+ show(self,cmd);
+ scheduleFade(self);
+}
 static void windowChanged(id self,SEL cmd){
  moved(self,cmd);
  update(self,[self dimmed]);
+ if(show)scheduleFade(self);
 }
 static void dimChanged(id self,SEL cmd,BOOL value){
  dim(self,cmd,value);
  update(self,value);
+ if(show)scheduleFade(self);
 }
 __attribute__((constructor)) static void setup(void){
+ void *file=class_getInstanceMethod(C(NSFileManager),@selector(fileExistsAtPath:));
+ if(file&&!strcmp(method_getTypeEncoding(file),"c12@0:4@8"))
+  exists=method_setImplementation(file,visibleFile);
  id cls=C(SBAwayView);
+ void *sh=class_getInstanceMethod(cls,@selector(showChargingView));
+ void *fire=class_getInstanceMethod(cls,@selector(_chargingViewTimerFired));
+ if(sh&&fire&&!strcmp(method_getTypeEncoding(sh),"v8@0:4")&&!strcmp(method_getTypeEncoding(fire),"v8@0:4")
+ &&class_getInstanceMethod(cls,@selector(clearChargingViewTimer))&&class_getInstanceMethod(cls,@selector(chargingView)))
+  show=method_setImplementation(sh,charging);
  void *a=class_getInstanceMethod(cls,@selector(didMoveToWindow)),*b=class_getInstanceMethod(cls,@selector(setDimmed:));
  if(!a||!b||!class_getInstanceMethod(cls,@selector(dimmed))||strcmp(method_getTypeEncoding(a),"v8@0:4")||strcmp(method_getTypeEncoding(b),"v12@0:4c8"))return;
  moved=method_setImplementation(a,windowChanged);

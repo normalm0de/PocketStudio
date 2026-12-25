@@ -1,0 +1,8 @@
+Package: local.alex.pocketutilities
+Name: Pocket Utilities
+Version: 1.0.0
+Architecture: iphoneos-arm
+Depends: mobilesubstrate, firmware (= 6.1.3)
+Section: Tweaks
+Maintainer: Local Build <local@localhost>
+Description: Show Demo and Field Test with custom Retina icons.

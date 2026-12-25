@@ -73,6 +73,16 @@ static void position(id view,id base){
   }
  }
 }
+static id loopFrames(void){
+ id frames=[C(NSMutableArray) array];
+ for(int i=0;i<90;i++){
+  id img=[C(UIImage) imageWithContentsOfFile:[C(NSString) stringWithFormat:@"/Library/PocketStudioLoop/f%d.png",i]];
+  if(!img)return 0;
+  [frames addObject:img];
+ }
+ return frames;
+}
+#include "Notification.inc"
 static void update(id self,BOOL asleep){
  id old=objc_getAssociatedObject(self,&key);
  if(asleep||![self window]){
@@ -87,12 +97,8 @@ static void update(id self,BOOL asleep){
  b=R(b.x,b.y+(b.h-480)/2,320,480);
  id frame=[C(UIImage) imageWithContentsOfFile:@"/Library/PocketStudioLoop/base.png"];
  if(!frame)return;
- id frames=[C(NSMutableArray) array];
- for(int i=0;i<90;i++){
-  id img=[C(UIImage) imageWithContentsOfFile:[C(NSString) stringWithFormat:@"/Library/PocketStudioLoop/f%d.png",i]];
-  if(!img)return;
-  [frames addObject:img];
- }
+ id frames=loopFrames();
+ if(!frames)return;
  id base=[[[C(UIImageView) alloc] initWithFrame:b] autorelease];
  [base setUserInteractionEnabled:0];
  [base setImage:frame];
@@ -148,6 +154,7 @@ static void dimChanged(id self,SEL cmd,BOOL value){
  if(show)scheduleFade(self);
 }
 __attribute__((constructor)) static void setup(void){
+ installShade();
  void *file=class_getInstanceMethod(C(NSFileManager),@selector(fileExistsAtPath:));
  if(file&&!strcmp(method_getTypeEncoding(file),"c12@0:4@8"))
   exists=method_setImplementation(file,visibleFile);

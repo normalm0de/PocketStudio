@@ -7,3 +7,8 @@ The Retina chart centers on y=250 with a full-screen grid. The animation
 runs above the stock wallpaper until unlock. At deactivation StudioLoop
 pauses its local Core Animation clock and moves the frozen view into
 the system wallpaper so it follows the native transition.
+
+Notification Center uses a separate instance of the chart, positioned below
+the Studio status card. The original linen remains at 40% opacity. Only the
+empty-state label is suppressed. The animation is released on dismissal.
+Run frames.sh before building to generate both orientations.

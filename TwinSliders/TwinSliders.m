@@ -61,7 +61,7 @@ static void alignTracks(TSControls *t);
 - (id)tool:(id)v title:(id)name{
  id button=[C(UIButton)buttonWithType:0];
  BOOL rotation=lamp!=0;
- chrome(button);[button setImage:symbol(rotation) forState:0];
+ [button setImage:symbol(rotation,0) forState:0];[button setImage:symbol(rotation,1) forState:4];[button setAdjustsImageWhenHighlighted:1];
  [button setAccessibilityLabel:rotation?@"Orientation lock":@"Flashlight"];
  if(rotation)[button setSelected:[[C(SBOrientationLockManager)sharedInstance]isLocked]];
  [button addTarget:self action:@selector(tap:) forControlEvents:64];
@@ -149,8 +149,8 @@ static void adjust(id v,SEL s){
  float right=track.x+track.w;
  track.x=40;
  if(t->lamp){
-  [t->lamp setFrame:R(right-44,upper-17,44,34)];
-  [t->rotate setFrame:R(right-44,lower-17,44,34)];
+  [t->lamp setFrame:R(right-44,upper-22,44,44)];
+  [t->rotate setFrame:R(right-44,lower-22,44,44)];
   right-=51;
  }
  track.w=right-track.x;

@@ -2,6 +2,7 @@ extern id objc_allocateClassPair(id,const char*,unsigned);
 extern void objc_registerClassPair(id);
 extern BOOL class_addMethod(id,SEL,void*,const char*);
 @interface NSObject (PSNative)
++ (id)imageWithContentsOfFile:(id)path;
 + (id)preferenceSpecifierNamed:(id)name target:(id)t set:(SEL)s get:(SEL)g detail:(id)c cell:(int)kind edit:(id)edit;
 + (id)groupSpecifierWithName:(id)n;
 + (id)array;
@@ -37,7 +38,7 @@ static id studioRows(id self,SEL cmd){
  objc_setAssociatedObject(self,&rowsKey,rows,1);
  [self setTitle:@"Studio"];
  int order[]={0,3,12,1,2,4,5,6,7,8,9,10,11};
- id labels[]={@"Exposure Readout",@"Power Saver",@"Dim After 1 Minute",@"Volume Shortcut",@"Photo Info",@"Status Summary",@"Switcher Buttons",@"FineCamera",@"AirBadge",@"NoSpot",@"ClassicLock",@"TwinSliders",@"Maximum JPEG Quality"};
+ id labels[]={@"Exposure Readout",@"Power Saver",@"Dim After 1 Minute",@"Volume Shortcut",@"Photo Info",@"Status Summary",@"Switcher Buttons",@"FineCamera",@"AirBadge",@"NoSpot",@"ClassicLock",@"TwinSliders",@"Max JPEG Quality"};
  for(int j=0;j<13;j++){
   int i=order[j];
   if(j==0||j==3||j==5||j==8){
@@ -50,6 +51,7 @@ static id studioRows(id self,SEL cmd){
   [row setProperty:[C(NSNumber)numberWithInt:i] forKey:@"studioKey"];
   [rows addObject:row];
  }
+ [self setSpecifiers:rows];
  return rows;
 }
 static id (*oldRows)(id,SEL);
@@ -65,6 +67,8 @@ static id rootRows(id o,SEL s){
   }
   id link=[C(PSSpecifier)preferenceSpecifierNamed:@"Studio" target:o set:0 get:0 detail:details cell:1 edit:0];
   [link setIdentifier:@"local.alex.studio"];
+  id image=[C(UIImage)imageWithContentsOfFile:@"/Applications/Preferences.app/Camera@2x.png"];
+  if(image)[link setProperty:image forKey:@"iconImage"];
   if(![rows isKindOfClass:C(NSMutableArray)])rows=[[rows mutableCopy]autorelease];
   [rows insertObject:link atIndex:index];
   syslog(5,"PocketStudio: inserted Studio at index %u",index);

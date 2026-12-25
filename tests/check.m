@@ -5,6 +5,26 @@ extern int printf(const char*,...);
 extern int fflush(void*);
 extern char *dlerror(void);
 @interface NSObject (Test)
+- (void)setSpecifiers:(id)rows;
+- (id)imageView;
++ (id)colorWithWhite:(float)w alpha:(float)a;
++ (id)bezierPath;
+- (void)setStroke;
+- (void)stroke;
+- (void)setLineWidth:(float)w;
+- (void)setLineCapStyle:(int)x;
+- (void)moveToPoint:(Point)p;
+- (void)drawInRect:(Rect)r;
+- (void)reloadData;
+- (id)table;
+- (id)class;
+- (int)numberOfSectionsInTableView:(id)t;
+- (int)tableView:(id)t numberOfRowsInSection:(int)i;
+- (id)tableView:(id)t cellForRowAtIndexPath:(id)k;
++ (id)indexPathForRow:(int)i inSection:(int)s;
+- (void)viewWillAppear:(BOOL)y;
+- (id)propertyForKey:(id)k;
+- (id)controllerForSpecifier:(id)s;
 - (Rect)frame;
 - (id)image;
 - (void)setBackgroundColor:(id)c;
@@ -74,6 +94,7 @@ static int zero(id o,SEL s){return 0;}
 static BOOL attached=1;static id win(id o,SEL s){return attached?o:0;}
 static void setZoom(id o,SEL s,float z){}
 extern void UIGraphicsBeginImageContextWithOptions(Point,BOOL,float),UIGraphicsEndImageContext(void);extern void* UIGraphicsGetCurrentContext(void);extern id UIGraphicsGetImageFromCurrentImageContext(void),UIImagePNGRepresentation(id);
+#include "../TwinSliders/Glyphs.inc"
 int main(){
  id pool=[C(NSAutoreleasePool) new];
  void *gs=dlopen("/System/Library/PrivateFrameworks/GraphicsServices.framework/GraphicsServices",1); void (*init)(void)=dlsym(gs,"GSInitialize"); if(init)init();

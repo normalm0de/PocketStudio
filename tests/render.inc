@@ -1,0 +1,12 @@
+ id ic=[[rootRows objectAtIndex:1]propertyForKey:@"iconImage"];
+ if(!ic)return 30;
+ [root setSpecifiers:rootRows];id rv=[root view];[root viewWillAppear:0];[rv setFrame:R(0,0,320,480)];[rv layoutIfNeeded];
+ id rowcell=[root tableView:rv cellForRowAtIndexPath:[C(NSIndexPath)indexPathForRow:0 inSection:0]];
+ printf("Root icon %d\n",!![[rowcell imageView]image]);fflush(0);if(![[rowcell imageView]image])return 31;
+ [table setFrame:R(0,0,320,480)];[table layoutIfNeeded];
+ UIGraphicsBeginImageContextWithOptions((Point){320,550},0,2);
+ [[table layer]renderInContext:UIGraphicsGetCurrentContext()];
+ [ic drawInRect:R(12,491,29,29)];
+ for(int i=0;i<4;i++)[symbol(i<2,i%2) drawInRect:R(65+i*58,490,40,41)];
+ [UIImagePNGRepresentation(UIGraphicsGetImageFromCurrentImageContext())writeToFile:@"mock.png" atomically:1];
+ UIGraphicsEndImageContext();

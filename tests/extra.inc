@@ -37,11 +37,16 @@
  id root=[rootClass new];id rootRows=[root specifiers];
  printf("Settings link %s, total %u\n",[[[rootRows objectAtIndex:1]name]UTF8String],[[root specifiers]count]);fflush(0);
  if([[root specifiers]count]!=3)return 25;
- id vc=[C(AlexStudioController)new];id rows=[vc specifiers];
+ id vc=[C(AlexStudioController)new]; [vc view]; [vc viewWillAppear:0]; printf("Cold open sections %d\n",[vc numberOfSectionsInTableView:[vc view]]);id rows=[vc specifiers];
  printf("studio native specifiers %u\n",[rows count]);fflush(0);
  if([rows count]!=17)return 23;
  for(unsigned j=0;j<[rows count];j++){
   id r=[rows objectAtIndex:j];
   if([r cellType]==6)printf("switch %s %d\n",[[r name]UTF8String],[[vc readStudio:r]boolValue]);
  }
+ id table=[vc view];[vc viewWillAppear:0];[table layoutIfNeeded];
+ int sections=[vc numberOfSectionsInTableView:table];printf("Table sections %d\n",sections);fflush(0);
+ int actual=0;for(int j=0;j<sections;j++){int n=[vc tableView:table numberOfRowsInSection:j];actual+=n;printf("section %d rows %d\n",j,n);}
+ fflush(0);if(actual!=13)return 29;
+#include "render.inc"
  [vc release];

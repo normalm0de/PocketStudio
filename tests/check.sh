@@ -17,7 +17,7 @@ exports:
 END
 }
 stub System /usr/lib/libSystem.B.dylib '__Unwind_SjLj_Register, __Unwind_SjLj_Resume, __Unwind_SjLj_Unregister, __Unwind_Resume, _printf, _strstr, _dlopen, _dlsym, _dlerror, _fflush, dyld_stub_binder'
-stub UI /System/Library/Frameworks/UIKit.framework/UIKit '_UIGraphicsBeginImageContextWithOptions, _UIGraphicsEndImageContext, _UIGraphicsGetCurrentContext, _UIGraphicsGetImageFromCurrentImageContext, _UIImagePNGRepresentation'
+stub UI /System/Library/Frameworks/UIKit.framework/UIKit '_UIRectFill, _UIGraphicsBeginImageContextWithOptions, _UIGraphicsEndImageContext, _UIGraphicsGetCurrentContext, _UIGraphicsGetImageFromCurrentImageContext, _UIImagePNGRepresentation'
 stub CF /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation '___CFConstantStringClassReference'
 stub objc /usr/lib/libobjc.A.dylib '_OBJC_EHTYPE_id, _objc_begin_catch, _objc_end_catch, ___objc_personality_v0, _class_getInstanceMethod, _method_setImplementation, _class_addMethod, _objc_allocateClassPair, _objc_registerClassPair, _objc_getClass, _objc_getClassList, _objc_msgSend, _objc_msgSend_stret, _object_getClass, _class_copyMethodList, _sel_getName, _class_getName, _method_getName, _method_getTypeEncoding'
 clang -target armv7-apple-ios6.1 -fobjc-exceptions -fexceptions -Os -ffreestanding -c check.m -o "$tmp/p.o"

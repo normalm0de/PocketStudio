@@ -22,3 +22,7 @@ The live Camera process logged Kit visible=1 after the tap on the rear photo scr
 ## Studio 1.2.1
 
 Tested two consecutive layouts with a mock notification table on the device and inspected a 2× render using the Stocks background and original linen. The test preserved the bottom of the table. Live SpringBoard measured a 20-point status bar, widget from y=25 through y=96 and notification list starting at y=100. Only Studio was upgraded.
+
+## Studio and TwinSliders 1.3.0
+
+The previous settings test counted definitions and missed the empty list. A fresh native Preferences table initially returned zero sections. Passing the definitions to the native controller through setSpecifiers: produced four sections with 3, 2, 3 and 5 rows. The on-device test queried the root cell image view, opened the detail controller and rendered it with the original Settings camera icon and both states of each new control. The rendered preview stays outside the repository because it contains a live battery reading. SpringBoard loaded the switcher after the upgrade and reported the expected 320 × 94 page. No radio changes were made.

@@ -4,9 +4,9 @@ This revision targets iPhone4,1 (N94AP) on iOS 6.1.3 build 10B329, Darwin 13.0.0
 
 ## Using the phone
 
-Open the root Settings screen and tap **Studio** in the first group. The panel shows a battery snapshot and toggles. Use the native back button to return. Individual switches are written to the mobile user's local.alex.studio.plist. Reopen Camera and Photos to pick up changes. System hooks and slider tools take effect on SpringBoard restart.
+Open the root Settings screen and tap **Studio** in the first group. The camera icon marks the Studio link. The page has 13 switches grouped under Camera, Battery, Photos & Status, and Tweaks. Use the native back button to return. Individual switches are written to the mobile user's local.alex.studio.plist. Reopen Camera and Photos to pick up changes. System hooks and slider tools take effect on SpringBoard restart.
 
-Double-press Home and swipe right twice. The **flashlight icon** requests the rear light when available, with an automatic off attempt after 60 seconds. Tap again to stop early. The **padlock with an arrow** toggles orientation lock. The standard playback page remains intact. The Notification Center summary displays battery, free space and an approximate shot count based on 3 MiB per picture. It uses the native 71-point Stocks widget background below the status bar. The notification list starts four points below the widget. In Photos, open one image and tap **EXIF** for the original file metadata. No GPS or image content is exported by the viewer.
+Double-press Home and swipe right twice. The **flashlight icon** requests the rear light when available, with an automatic off attempt after 60 seconds. Tap again to stop early. The circular arrow toggles orientation lock. A padlock appears when locked. The torch turns gold and displays rays when active. The standard playback page remains intact. The Notification Center summary displays battery, free space and an approximate shot count based on 3 MiB per picture. It uses the native 71-point Stocks widget background below the status bar. The notification list starts four points below the widget. In Photos, open one image and tap **EXIF** for the original file metadata. No GPS or image content is exported by the viewer.
 
 ## Rear Camera in Photo mode
 

@@ -1,8 +1,5 @@
 @interface NSObject (StudioTools)
 - (id)retain;
-- (BOOL)isLocked;
-- (void)lock;
-- (void)unlock;
 - (BOOL)lockForConfiguration:(id*)error;
 - (void)unlockForConfiguration;
 + (id)defaultDeviceWithMediaType:(id)t;

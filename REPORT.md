@@ -26,3 +26,7 @@ Tested two consecutive layouts with a mock notification table on the device and 
 ## Studio and TwinSliders 1.3.0
 
 The previous settings test counted definitions and missed the empty list. A fresh native Preferences table initially returned zero sections. Passing the definitions to the native controller through setSpecifiers: produced four sections with 3, 2, 3 and 5 rows. The on-device test queried the root cell image view, opened the detail controller and rendered it with the original Settings camera icon and both states of each new control. The rendered preview stays outside the repository because it contains a live battery reading. SpringBoard loaded the switcher after the upgrade and reported the expected 320 × 94 page. No radio changes were made.
+
+## TwinSliders 1.4.0
+
+Removed the extra orientation button and all calls to the lock manager. The native playback page remains unchanged. The flashlight draws the native bezel and a tiled strip of its grille at runtime, with a silver torch and gold highlights while lit. Checked both states in an on-device render alongside the original button. The 59 × 60 point button is centered vertically beside the sliders. The physical LED was not activated by the test.

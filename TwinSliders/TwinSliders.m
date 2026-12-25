@@ -31,7 +31,7 @@ static id sunImage(void){
 
 
 @interface TSControls:NSObject {
-@public id light,volume,sun,speaker,lamp,rotate; BOOL lit;
+@public id light,volume,sun,speaker,lamp; BOOL lit;
 }
 @end
 static void alignTracks(TSControls *t);
@@ -47,23 +47,17 @@ static void alignTracks(TSControls *t);
 }
 - (void)tap:(id)sender{
  @try{
- if(sender==rotate){
- id m=[C(SBOrientationLockManager) sharedInstance];
- if([m isLocked])[m unlock];else [m lock];
- [rotate setSelected:[m isLocked]];return;
- }
  if(lit){[self turnOff:0];return;}
  lit=setTorch(1);
  [lamp setSelected:lit];
  if(lit)[self performSelector:@selector(turnOff:) withObject:0 afterDelay:60];
  }@catch(id e){syslog(4,"TwinSliders: control unavailable");}
 }
-- (id)tool:(id)v title:(id)name{
+- (id)flashlight:(id)v{
  id button=[C(UIButton)buttonWithType:0];
- BOOL rotation=lamp!=0;
- [button setImage:symbol(rotation,0) forState:0];[button setImage:symbol(rotation,1) forState:4];[button setAdjustsImageWhenHighlighted:1];
- [button setAccessibilityLabel:rotation?@"Orientation lock":@"Flashlight"];
- if(rotation)[button setSelected:[[C(SBOrientationLockManager)sharedInstance]isLocked]];
+ [button setImage:lampArt(0) forState:0];[button setImage:lampArt(1) forState:4];
+ [button setAdjustsImageWhenHighlighted:1];
+ [button setAccessibilityLabel:@"Flashlight"];
  [button addTarget:self action:@selector(tap:) forControlEvents:64];
  [v addSubview:button];return button;
 }
@@ -87,7 +81,7 @@ static id pages(id bar,SEL s){
   if(![v isKindOfClass:C(SBAirPlayBarView)] || objc_getAssociatedObject(v,&key))continue;
   TSControls *t=[TSControls new];
   objc_setAssociatedObject(v,&key,t,1);
-  if(enabled(@"Switcher tools",1)){t->lamp=[[t tool:v title:@"LED"]retain];t->rotate=[t tool:v title:@"Rotate"];}
+  if(enabled(@"Switcher tools",1)){t->lamp=[[t flashlight:v]retain];}
   t->light=item(v,C(SBAppSwitcherSlider));
   t->volume=[v volumeSlider];
   t->sun=item(v,C(UIImageView));
@@ -113,7 +107,7 @@ static id pages(id bar,SEL s){
 static void shown(id bar,SEL s,int index){
  appear(bar,s,index);
  id list=views(bar,@selector(views));
- for(unsigned i=0;i<[list count];i++){ TSControls *t=objc_getAssociatedObject([list objectAtIndex:i],&key); syncLight(t); alignTracks(t); if(t&&t->rotate)[t->rotate setSelected:[[C(SBOrientationLockManager)sharedInstance]isLocked]]; [t performSelector:@selector(settled:) withObject:[list objectAtIndex:i] afterDelay:.55]; }
+ for(unsigned i=0;i<[list count];i++){ TSControls *t=objc_getAssociatedObject([list objectAtIndex:i],&key); syncLight(t); alignTracks(t); [t performSelector:@selector(settled:) withObject:[list objectAtIndex:i] afterDelay:.55]; }
 }
 static BOOL canCancel(id bar,SEL s,id v){
  if([v isKindOfClass:C(SBAppSwitcherSlider)]||[v isKindOfClass:C(SBAppSwitcherVolumeSlider)])return 0;
@@ -149,9 +143,8 @@ static void adjust(id v,SEL s){
  float right=track.x+track.w;
  track.x=40;
  if(t->lamp){
-  [t->lamp setFrame:R(right-44,upper-22,44,44)];
-  [t->rotate setFrame:R(right-44,lower-22,44,44)];
-  right-=51;
+  [t->lamp setFrame:R(right-59,roundf(r.h*.5f)-30,59,60)];
+  right-=66;
  }
  track.w=right-track.x;
  [t->volume setFrame:R(track.x,upper-track.h*.5f,track.w,track.h)];

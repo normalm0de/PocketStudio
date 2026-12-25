@@ -7,6 +7,7 @@
  UIGraphicsBeginImageContextWithOptions((Point){320,550},0,2);
  [[table layer]renderInContext:UIGraphicsGetCurrentContext()];
  [ic drawInRect:R(12,491,29,29)];
- for(int i=0;i<4;i++)[symbol(i<2,i%2) drawInRect:R(65+i*58,490,40,41)];
+ [[C(UIImage)imageWithContentsOfFile:@"/System/Library/CoreServices/SpringBoard.app/RotationUnlockButton@2x~iphone.png"]drawInRect:R(65,485,59,60)];
+ for(int i=0;i<2;i++)[lampArt(i) drawInRect:R(144+i*79,485,59,60)];
  [UIImagePNGRepresentation(UIGraphicsGetImageFromCurrentImageContext())writeToFile:@"mock.png" atomically:1];
  UIGraphicsEndImageContext();

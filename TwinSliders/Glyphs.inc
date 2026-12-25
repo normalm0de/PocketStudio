@@ -1,65 +1,66 @@
-// 40-point artwork in a 44-point touch target. Separate inactive and active faces.
+// Native switcher bezel and grille, drawn at the original Retina scale.
 @interface NSObject (SwitcherArt)
 - (void)setSelected:(BOOL)b;
 - (void)setImage:(id)i forState:(unsigned)s;
 - (void)setAdjustsImageWhenHighlighted:(BOOL)b;
 - (void)addLineToPoint:(Point)p;
 - (void)closePath;
-- (void)addArcWithCenter:(Point)p radius:(float)r startAngle:(float)a endAngle:(float)b clockwise:(BOOL)c;
 + (id)bezierPathWithRoundedRect:(Rect)r cornerRadius:(float)c;
 - (void)addClip;
+- (void)drawInRect:(Rect)r;
++ (id)imageWithContentsOfFile:(id)p;
 @end
 extern void UIRectFill(Rect);
 static id gray(float v){return [C(UIColor)colorWithWhite:v alpha:1];}
 static void tile(Rect rect,float radius,id color){
  [color setFill];[[C(UIBezierPath)bezierPathWithRoundedRect:rect cornerRadius:radius]fill];
 }
-static void line(id path,float x,float y,float a,float b){
- [path moveToPoint:(Point){x,y}];[path addLineToPoint:(Point){a,b}];
+static id grille(void){
+ id face=[C(UIImage)imageWithContentsOfFile:@"/System/Library/CoreServices/SpringBoard.app/RotationUnlockButton@2x~iphone.png"];
+ if(!face)return 0;
+ // Repeat one four-point column of unobstructed mesh across the arrow.
+ UIGraphicsBeginImageContextWithOptions((Point){4,43},0,2);
+ [face drawInRect:R(-6,-8,59,60)];
+ id strip=UIGraphicsGetImageFromCurrentImageContext();UIGraphicsEndImageContext();
+ UIGraphicsBeginImageContextWithOptions((Point){59,60},0,2);
+ [face drawInRect:R(0,0,59,60)];
+ [[C(UIBezierPath)bezierPathWithRoundedRect:R(9,8,44,43) cornerRadius:6]addClip];
+ for(int x=6;x<53;x+=4)[strip drawInRect:R(x,8,4,43)];
+ id result=UIGraphicsGetImageFromCurrentImageContext();UIGraphicsEndImageContext();return result;
 }
-static id symbol(BOOL rotation,BOOL on){
- UIGraphicsBeginImageContextWithOptions((Point){40,41},0,2);
- tile(R(0,1,40,40),8,gray(.03));
- tile(R(.5,0,39,39.5),7.5,gray(.95));
- [[C(UIBezierPath)bezierPathWithRoundedRect:R(1,.5,38,38.5) cornerRadius:7]addClip];
- for(int i=0;i<78;i++){
-  float t=i/77.f;
-  [gray(t<.43f?.98f-.65f*t:.49f+.51f*t)setFill];UIRectFill(R(1,.5+i*.5,38,.5));
- }
- tile(R(2,1.5,36,36.5),6,gray(.035));
- [[C(UIBezierPath)bezierPathWithRoundedRect:R(2.5,2,35,35) cornerRadius:5.5]addClip];
- for(int i=0;i<70;i++){
-  float t=i/70.f;
-  [gray(t<.45f?.36f-.31f*t:.086f+.095f*t)setFill];UIRectFill(R(2.5,2+i*.5f,35,.5));
- }
- // Deep shadow, hairline highlight and satin face.
+static id torchPath(float d){
+ id p=[C(UIBezierPath)bezierPath];
+ [p moveToPoint:(Point){16.5,18+d}];[p addLineToPoint:(Point){42.5,18+d}];
+ [p addLineToPoint:(Point){42.5,22+d}];[p addLineToPoint:(Point){35.5,29+d}];
+ [p addLineToPoint:(Point){35.5,46+d}];[p addLineToPoint:(Point){34,47.5+d}];
+ [p addLineToPoint:(Point){25,47.5+d}];[p addLineToPoint:(Point){23.5,46+d}];
+ [p addLineToPoint:(Point){23.5,29+d}];[p addLineToPoint:(Point){16.5,22+d}];
+ [p closePath];return p;
+}
+static id lampArt(BOOL lit){
+ UIGraphicsBeginImageContextWithOptions((Point){59,60},0,2);
+ id face=grille();
+ if(face)[face drawInRect:R(0,0,59,60)];
+ else tile(R(1,1,57,57),10,gray(.2));
  for(int pass=0;pass<3;pass++){
-  float d=pass==0?1:pass==1?-.5f:0;
-  id ink=gray(pass==0?.025f:pass==1?.98f:.77f);
-  if(on&&!rotation&&pass==2)ink=[C(UIColor)colorWithRed:1 green:.81f blue:.33f alpha:1];
-  [ink setFill];[ink setStroke];
-  id p=[C(UIBezierPath)bezierPath];[p setLineWidth:3.25f];
-  if(rotation){
-   [p addArcWithCenter:(Point){19.5,19.5+d} radius:11.25f startAngle:.67f endAngle:6.26f clockwise:1];[p stroke];
-   id a=[C(UIBezierPath)bezierPath];[a moveToPoint:(Point){25.75f,18+d}];
-   [a addLineToPoint:(Point){35.5f,18+d}];[a addLineToPoint:(Point){30.75f,23.5f+d}];[a closePath];[a fill];
-   if(on){
-    id bow=[C(UIBezierPath)bezierPath];[bow setLineWidth:2];
-    [bow addArcWithCenter:(Point){19.5,18+d} radius:3 startAngle:3.14159 endAngle:6.28318 clockwise:1];
-    [bow addLineToPoint:(Point){22.5,20+d}];line(bow,16.5,18+d,16.5,20+d);[bow stroke];
-    tile(R(14.5,18.5+d,10,7),1.25,ink);
-   }
-  }else{
-   if(on){
-    [p setLineWidth:1.5];[p setLineCapStyle:1];
-    line(p,20,6+d,20,8+d);line(p,13,7+d,14.5,9+d);line(p,27,7+d,25.5,9+d);[p stroke];
-   }
-   tile(R(11.5,11+d,17,2.5),1,ink);
-   [p moveToPoint:(Point){12,15+d}];[p addLineToPoint:(Point){28,15+d}];
-   [p addLineToPoint:(Point){24,20+d}];[p addLineToPoint:(Point){16,20+d}];[p closePath];[p fill];
-   tile(R(16,19+d,8,12),1.5,ink);
-  }
+  float d=pass==0?1.5:pass==1?-.5:0;
+  id ink=gray(pass==0?.04:pass==1?1:.72);
+  [ink setFill];[torchPath(d)fill];
+  tile(R(16,12+d,27,4),1,ink);
  }
- if(!rotation)tile(R(19,21,2,4),1,gray(.23));
+ if(lit){
+  id rays=[C(UIBezierPath)bezierPath];[rays setLineWidth:2];[rays setLineCapStyle:1];
+  for(int i=-1;i<=1;i++){
+   [rays moveToPoint:(Point){29.5+8*i,9.5}];[rays addLineToPoint:(Point){29.5+10*i,6.5}];
+  }
+  [[C(UIColor)colorWithRed:1 green:.84 blue:.33 alpha:1]setStroke];[rays stroke];
+  tile(R(16,12,27,4),1,[C(UIColor)colorWithRed:1 green:.78 blue:.26 alpha:1]);
+ }
+ [torchPath(0)addClip];
+ for(int i=0;i<60;i++){
+  [gray(.94f-.009f*i)setFill];UIRectFill(R(16,18+i*.5f,27,.5));
+ }
+ tile(R(27.5,31,4,8),2,gray(.8));tile(R(27.5,30.5,4,8),2,gray(.18));
+ tile(R(28,lit?31:34,3,4),1.5,lit?[C(UIColor)colorWithRed:1 green:.8 blue:.25 alpha:1]:gray(.6));
  id image=UIGraphicsGetImageFromCurrentImageContext();UIGraphicsEndImageContext();return image;
 }

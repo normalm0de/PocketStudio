@@ -34,3 +34,7 @@ Removed the extra orientation button and all calls to the lock manager. The nati
 ## Studio 1.5.0
 
 The isolated Preferences host verified a hidden button initially and on unchanged input, a tinted Done-style Respring button after a simulated save, retention after Cancel and availability on a second Studio controller in the same process. No restart signal was sent in the test. The stored preferences matched the pre-install backup. Only Settings was closed for the upgrade.
+
+## Studio 1.5.1
+
+Verified the eight native sections and all 13 option keys in their new order. Inspected the full-height render including the read-only battery footer. The stored preferences matched the pre-install backup byte for byte. Settings was closed and SpringBoard stayed running.

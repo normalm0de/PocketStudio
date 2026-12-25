@@ -5,6 +5,7 @@ extern int printf(const char*,...);
 extern int fflush(void*);
 extern char *dlerror(void);
 @interface NSObject (Test)
+- (int)intValue;
 - (id)navigationItem;
 - (id)rightBarButtonItem;
 - (id)title;

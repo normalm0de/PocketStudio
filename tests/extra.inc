@@ -39,14 +39,19 @@
  if([[root specifiers]count]!=3)return 25;
  id vc=[C(AlexStudioController)new]; [vc view]; [vc viewWillAppear:0]; printf("Cold open sections %d\n",[vc numberOfSectionsInTableView:[vc view]]);id rows=[vc specifiers];
  printf("studio native specifiers %u\n",[rows count]);fflush(0);
- if([rows count]!=17)return 23;
+ if([rows count]!=21)return 23;
+ int expectedKeys[]={7,0,3,12,1,2,4,11,6,5,9,10,8};
+ int cursor=0;
  for(unsigned j=0;j<[rows count];j++){
   id r=[rows objectAtIndex:j];
+  if([r cellType]==6 && (cursor>=13||[[r propertyForKey:@"studioKey"]intValue]!=expectedKeys[cursor++]))return 38;
   if([r cellType]==6)printf("switch %s %d\n",[[r name]UTF8String],[[vc readStudio:r]boolValue]);
  }
  id table=[vc view];[vc viewWillAppear:0];[table layoutIfNeeded];
  int sections=[vc numberOfSectionsInTableView:table];printf("Table sections %d\n",sections);fflush(0);
- int actual=0;for(int j=0;j<sections;j++){int n=[vc tableView:table numberOfRowsInSection:j];actual+=n;printf("section %d rows %d\n",j,n);}
+ int expectedCounts[]={4,2,1,2,1,2,1,0};
+ if(sections!=8||cursor!=13)return 39;
+ int actual=0;for(int j=0;j<sections;j++){int n=[vc tableView:table numberOfRowsInSection:j];if(n!=expectedCounts[j])return 40;actual+=n;printf("section %d rows %d\n",j,n);}
  fflush(0);if(actual!=13)return 29;
 #include "render.inc"
 #include "respring.inc"

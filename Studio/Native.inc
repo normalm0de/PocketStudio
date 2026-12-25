@@ -40,19 +40,30 @@ static id studioRows(id self,SEL cmd){
  rows=[C(NSMutableArray)array];
  objc_setAssociatedObject(self,&rowsKey,rows,1);
  [self setTitle:@"Studio"];showRespring(self);
- int order[]={0,3,12,1,2,4,5,6,7,8,9,10,11};
- id labels[]={@"Exposure Readout",@"Power Saver",@"Dim After 1 Minute",@"Volume Shortcut",@"Photo Info",@"Status Summary",@"Switcher Buttons",@"FineCamera",@"AirBadge",@"NoSpot",@"ClassicLock",@"TwinSliders",@"Max JPEG Quality"};
- for(int j=0;j<13;j++){
-  int i=order[j];
-  if(j==0||j==3||j==5||j==8){
-   id group=[C(PSSpecifier)groupSpecifierWithName:j==0?@"Camera":j==3?@"Battery":j==5?@"Photos & Status":@"Tweaks"];
-   if(j==3)[group setProperty:gauge() forKey:@"footerText"];
-   if(j==8)[group setProperty:@"Reopen apps after changes. Restart SpringBoard to apply system changes." forKey:@"footerText"];
-   [rows addObject:group];
+ // Indices are persistent option() identifiers, independent of display order.
+ struct Section { id title, footer; int count,keys[4]; };
+ struct Section groups[]={
+  {@"Camera", @"FineCamera adds the PRO and KIT controls to rear-camera Photo mode.",4,{7,0,3,12}},
+  {@"Camera Power", @"Power Saver slows the exposure readout and turns off live analysis. Dimming works independently in Camera.",2,{1,2}},
+  {@"Photos", @"Show an EXIF button when viewing a photo.",1,{4}},
+  {@"App Switcher", @"The flashlight appears beside the volume and brightness sliders.",2,{11,6}},
+  {@"Notification Center", @"Show free space, estimated photo count and battery level.",1,{5}},
+  {@"Home & Lock Screens", @"Use the classic unlock slider and double-press Home for the camera shortcut when Classic Lock is on.",2,{9,10}},
+  {@"Status Bar", @"Display five bars and AT&T in Airplane Mode. This only changes the icon.",1,{8}},
+  {@"Battery Information",gauge(),0,{0}}
+ };
+ id labels[]={@"Exposure Readout",@"Power Saver",@"Dim After 1 Minute",@"Volume Shortcut",@"Photo Info",@"Status Summary",@"Flashlight Button",@"FineCamera",@"AT&T Badge",@"Hide Spotlight",@"Classic Lock",@"Twin Sliders",@"Max JPEG Quality"};
+ for(unsigned g=0;g<sizeof groups/sizeof groups[0];g++){
+  struct Section *section=&groups[g];
+  id group=[C(PSSpecifier)groupSpecifierWithName:section->title];
+  [group setProperty:section->footer forKey:@"footerText"];
+  [rows addObject:group];
+  for(int j=0;j<section->count;j++){
+   int i=section->keys[j];
+   id row=[C(PSSpecifier)preferenceSpecifierNamed:labels[i] target:self set:@selector(writeStudio:row:) get:@selector(readStudio:) detail:0 cell:6 edit:0];
+   [row setProperty:[C(NSNumber)numberWithInt:i] forKey:@"studioKey"];
+   [rows addObject:row];
   }
-  id row=[C(PSSpecifier)preferenceSpecifierNamed:labels[i] target:self set:@selector(writeStudio:row:) get:@selector(readStudio:) detail:0 cell:6 edit:0];
-  [row setProperty:[C(NSNumber)numberWithInt:i] forKey:@"studioKey"];
-  [rows addObject:row];
  }
  [self setSpecifiers:rows];
  return rows;

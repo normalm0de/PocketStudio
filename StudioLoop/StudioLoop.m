@@ -1,6 +1,10 @@
 #include "../FineCamera/Legacy.h"
 @interface NSObject (Loop)
 - (BOOL)dimmed;
+- (unsigned)count;
+- (id)objectAtIndex:(unsigned)i;
+- (BOOL)isKindOfClass:(id)cls;
+- (void)insertSubview:(id)v aboveSubview:(id)sibling;
 - (BOOL)isEqualToString:(id)path;
 - (void)clearChargingViewTimer;
 - (void)_chargingViewTimerFired;
@@ -18,6 +22,16 @@
 @end
 static void (*moved)(id,SEL),(*dim)(id,SEL,BOOL);
 static char key;
+static void position(id view,id base){
+ id views=[view subviews];
+ for(unsigned i=0;i<[views count];i++){
+  id layer=[views objectAtIndex:i];
+  if([layer isKindOfClass:C(SBWallpaperView)]){
+   [view insertSubview:base aboveSubview:layer];
+   return;
+  }
+ }
+}
 static void update(id self,BOOL asleep){
  id old=objc_getAssociatedObject(self,&key);
  if(asleep||![self window]){
@@ -25,9 +39,9 @@ static void update(id self,BOOL asleep){
   objc_setAssociatedObject(self,&key,0,1);
   return;
  }
- if(old)return;
+ if(old){position(self,old);return;}
  Rect b=[self bounds];
- if(b.w!=320||b.h!=480)return;
+ b=R(b.x,b.y+(b.h-480)/2,320,480);
  id frame=[C(UIImage) imageWithContentsOfFile:@"/Library/PocketStudioLoop/base.png"];
  if(!frame)return;
  id frames=[C(NSMutableArray) array];
@@ -45,6 +59,7 @@ static void update(id self,BOOL asleep){
  [base addSubview:center];
  [self insertSubview:base atIndex:0];
  objc_setAssociatedObject(self,&key,base,1);
+ position(self,base);
  [center startAnimating];
 }
 // SpringBoard alone checks this sentinel for retail playback.
@@ -74,6 +89,11 @@ static void charging(id self,SEL cmd){
  show(self,cmd);
  scheduleFade(self);
 }
+static void (*fade)(id,SEL);
+static void faded(id self,SEL cmd){
+ fade(self,cmd);
+ update(self,[self dimmed]);
+}
 static void windowChanged(id self,SEL cmd){
  moved(self,cmd);
  update(self,[self dimmed]);
@@ -89,6 +109,8 @@ __attribute__((constructor)) static void setup(void){
  if(file&&!strcmp(method_getTypeEncoding(file),"c12@0:4@8"))
   exists=method_setImplementation(file,visibleFile);
  id cls=C(SBAwayView);
+ void *f=class_getInstanceMethod(cls,@selector(_didFadeChargingView));
+ if(f&&!strcmp(method_getTypeEncoding(f),"v8@0:4"))fade=method_setImplementation(f,faded);
  void *sh=class_getInstanceMethod(cls,@selector(showChargingView));
  void *fire=class_getInstanceMethod(cls,@selector(_chargingViewTimerFired));
  if(sh&&fire&&!strcmp(method_getTypeEncoding(sh),"v8@0:4")&&!strcmp(method_getTypeEncoding(fire),"v8@0:4")

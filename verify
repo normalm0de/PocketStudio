@@ -4,7 +4,12 @@ cd "$(dirname "$0")"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 sha256sum -c SHA256SUMS >/dev/null
-for deb in packages/current/*.deb; do
+packages=(packages/current/*.deb)
+if [[ ${1:-} == --all ]]; then
+ packages+=(Utilities/Utilities.deb StudioLoop/StudioLoop.deb)
+ shift
+fi
+for deb in "${packages[@]}"; do
  dpkg-deb -x "$deb" "$tmp"
  pkg=$(dpkg-deb -f "$deb" Package)
  ./usb "dpkg -V $pkg && dpkg-query -W $pkg"

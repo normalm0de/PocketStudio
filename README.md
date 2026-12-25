@@ -2,6 +2,14 @@
 
 This revision targets iPhone4,1 (N94AP) on iOS 6.1.3 build 10B329, Darwin 13.0.0, ARMv7. The phone runs Cydia 1.1.30, MobileSubstrate 0.9.5101, Safe Mode 0.9.6005 and OpenSSH 6.7p1-13. The package inventory does not conclusively identify the original jailbreak installer. AppSync libraries were already disabled. Airplane Mode stays enabled. AirBadge is cosmetic.
 
+## WSL release
+
+The complete setup includes eight packages. Studio 1.6.1 integrates storage into General → Usage. StudioLoop adds the animated lock screen, translucent linen Notification Center and manual Demo launch. Pocket Utilities exposes Demo and Field Test. The remaining packages are ClassicLock, AirBadge, FineCamera, NoSpot and TwinSliders.
+
+Use `./verify --all` for a read-only comparison with the phone. The checked-in packages are ready for installation. To rebuild all eight from source, install the pinned Pillow dependency into .lib, make DejaVu Sans Bold available, and run `./build --all` with the iOS toolchain described below. Run `./install --all` only when intentionally installing all eight packages. It restarts SpringBoard and leaves existing media alone. Omitting `--all` keeps the original six-package workflow.
+
+The original Pocket Studio chart clip is in Utilities/Demo.mov. The retail movie and phone backups stay private. See [Utilities](Utilities/README.md) and [StudioLoop](StudioLoop/README.md) for movie setup and rollback. Removing StudioLoop while Demo.mov exists can restore automatic Demo launches.
+
 ## Using the phone
 
 Open the root Settings screen and tap **Studio** in the first group. A miniature mixing console marks the Studio link. The 13 switches are grouped by feature. Camera Power covers Power Saver and dimming for FineCamera. Photos, App Switcher, Notification Center, Home & Lock Screens and Status Bar have their own controls. The blue **Respring** button appears after a change to Twin Sliders, Flashlight Button, Hide Spotlight, Classic Lock or AT&T Badge. Reverting all five to their original values hides the button. Cancel keeps your changes and the button for the current Settings session. Use the native back button to return. Individual switches are written to the mobile user's local.alex.studio.plist. Reopen Camera and Photos to pick up changes. System hooks and slider tools take effect on SpringBoard restart.

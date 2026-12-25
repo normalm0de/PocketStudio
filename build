@@ -7,4 +7,8 @@ for name in ClassicLock NoSpot AirBadge TwinSliders Studio FineCamera; do
  (cd "$name"; sh build.sh)
  cp "$name/$name.deb" packages/current/
 done
-sha256sum packages/*/*.deb > SHA256SUMS
+if [[ ${1:-} == --all ]]; then
+ (cd Utilities && sh build.sh)
+ (cd StudioLoop && sh frames.sh && sh build.sh)
+fi
+sha256sum packages/*/*.deb Utilities/Utilities.deb Utilities/Demo.mov StudioLoop/StudioLoop.deb > SHA256SUMS

@@ -3,11 +3,20 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 sha256sum -c SHA256SUMS >/dev/null
+packages=(packages/current/*.deb)
+if [[ ${1:-} == --all ]]; then
+ packages+=(Utilities/Utilities.deb StudioLoop/StudioLoop.deb)
+ shift
+fi
 stage="/var/tmp/studio.$RANDOM.$RANDOM"
 ./usb "mkdir -m700 $stage"
 gzip -c Monitor/idle | ./usb "cd $stage && gzip -dc >idle && chmod 700 idle"
-for file in packages/current/*.deb; do
+ids=()
+for file in "${packages[@]}"; do
  name=${file##*/}
+ pkg=$(dpkg-deb -f "$file" Package)
+ [[ $pkg =~ ^local\.alex\.[a-z0-9]+$ ]] || exit 1
+ ids+=("$pkg")
  # Keep writes small enough for the old USB bridge.
  python3 - "$file" <<'PY' | ./usb "cat >$stage/$name"
 import sys,time
@@ -24,4 +33,4 @@ grep -q 'device busy=0' <<<"$status"
 if grep -q 'camera foreground=1' <<<"$status" && [[ ${1:-} != --confirmed-idle ]]; then
  echo "Wait for Camera to close. Staged in $stage"; exit 2
 fi
-./usb "cd $stage && ./idle |grep 'device busy=0' && dpkg -i *.deb && dpkg -V local.alex.studio local.alex.airbadge local.alex.finecamera local.alex.classiclock local.alex.twinsliders local.alex.nospot && rm *.deb idle && cd / && rmdir $stage && killall -TERM SpringBoard"
+./usb "cd $stage && ./idle |grep 'device busy=0' && dpkg -i *.deb && dpkg -V ${ids[*]} && rm *.deb idle && cd / && rmdir $stage && killall -TERM SpringBoard"

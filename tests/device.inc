@@ -1,13 +1,13 @@
-for(int i=0;i<3;i++){
+for(int i=0;i<3;i+=2){
  id page;
  if(i<2){
-  id spec=[rows objectAtIndex:21+i];
+  id spec=[rows objectAtIndex:21];
   page=[vc controllerForSpecifier:spec];
   if(!page)return 50;
   [page view];[page viewWillAppear:0];
   id rr=[page specifiers];
   printf("Device page %d: %u rows\n",i,[rr count]);fflush(0);
-  if([rr count]!=(i?8:10))return 45;
+  if([rr count]!=10)return 45;
  }else{
   id src=[[C(PSStudioTools)new]autorelease];
   id attrs=[C(NSDictionary)dictionaryWithContentsOfFile:@"sample.plist"];
@@ -19,5 +19,5 @@ for(int i=0;i<3;i++){
 
  UIGraphicsBeginImageContextWithOptions((Point){320,640},0,1);
  [[tv layer]renderInContext:UIGraphicsGetCurrentContext()];
- [UIImagePNGRepresentation(UIGraphicsGetImageFromCurrentImageContext())writeToFile:i==0?@"battery.png":i==1?@"storage.png":@"exif.png" atomically:1]; UIGraphicsEndImageContext();
+ [UIImagePNGRepresentation(UIGraphicsGetImageFromCurrentImageContext())writeToFile:i==0?@"battery.png":@"exif.png" atomically:1]; UIGraphicsEndImageContext();
 }

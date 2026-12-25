@@ -84,12 +84,11 @@ static void updateShade(id list,BOOL refresh){
  BOOL valid=readGauge(v);
  double health=valid&&v[1]>0&&v[2]>0?100*v[1]/v[2]:0;
  if(health>100)health=100;
- id info=[[C(NSFileManager)defaultManager]attributesOfFileSystemForPath:@"/var/mobile" error:0];
- double freeBytes=[[info objectForKey:@"NSFileSystemFreeSize"]doubleValue];
- double gb=freeBytes/1e9;
+ double total,freeBytes;
+ BOOL measured=diskSpace(&total,&freeBytes);
  id items=[card subviews];
- [[items objectAtIndex:1]setText:F(@"%.1f GB free",gb)];
- [[items objectAtIndex:2]setText:F(@"About %.0f photos",freeBytes/3145728.)];
+ [[items objectAtIndex:1]setText:measured?F(@"%@ free",spaceText(freeBytes)):@"Storage –"];
+ [[items objectAtIndex:2]setText:measured?F(@"About %.0f photos",freeBytes/3145728.):@"Unavailable"];
  [[items objectAtIndex:3]setText:health>0?F(@"%.0f%% Health",health):@"Health –"];
  [[items objectAtIndex:4]setText:valid&&v[3]>=0?F(@"%.0f cycle%@",v[3],v[3]==1?@"":@"s"):@"Cycles –"];
  syslog(5,"PocketStudio: shade status=%d widget=%d..%d table=%d",(int)bar,(int)y,(int)y+71,(int)[table frame].y);

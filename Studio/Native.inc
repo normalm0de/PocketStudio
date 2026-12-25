@@ -70,11 +70,9 @@ static id studioRows(id self,SEL cmd){
   }
  }
  heading(rows,@"Device");
- for(int i=0;i<2;i++){
-  id link=[C(PSSpecifier)preferenceSpecifierNamed:i?@"Storage":@"Battery" target:self set:0 get:0 detail:i?storageClass:healthClass cell:1 edit:0];
-  [link setProperty:tile(7+i) forKey:@"iconImage"];
-  [rows addObject:link];
- }
+ id link=[C(PSSpecifier)preferenceSpecifierNamed:@"Battery" target:self set:0 get:0 detail:healthClass cell:1 edit:0];
+ [link setProperty:tile(7) forKey:@"iconImage"];
+ [rows addObject:link];
  [self setSpecifiers:rows];
  return rows;
 }
@@ -101,7 +99,7 @@ static id rootRows(id o,SEL s){
 }
 static void nativeSettings(void){
  if(!C(PSListController)||!C(PSSpecifier))return;
- healthClass=deviceClass("PSStudioBattery",0);storageClass=deviceClass("PSStudioStorage",1);
+ watchUsage();healthClass=deviceClass("PSStudioBattery");
  details=objc_allocateClassPair(C(PSListController),"AlexStudioController",0);
  if(!details)return;
  class_addMethod(details,@selector(specifiers),studioRows,"@8@0:4");

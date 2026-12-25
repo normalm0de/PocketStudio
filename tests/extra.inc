@@ -25,6 +25,7 @@
  printf("NC cards %u\n",[[list subviews]count]);fflush(0);
  if([[list subviews]count]!=2)return 24;
  id card=[[list subviews]lastObject];Rect frame=[card frame],tab=[mockTable frame];
+ printf("Widget free space %s\n",[[[[card subviews]objectAtIndex:1]text]UTF8String]);
  if(frame.y<20||tab.y<frame.y+frame.h||tab.y+tab.h!=460)return 26;
  id background=[[[card subviews]objectAtIndex:0]image];if(!background)return 27;
  printf("Widget y=%.1f..%.1f table y=%.1f..%.1f\n",frame.y,frame.y+frame.h,tab.y,tab.y+tab.h);fflush(0);
@@ -39,7 +40,7 @@
  if([[root specifiers]count]!=3)return 25;
  id vc=[C(AlexStudioController)new]; [vc view]; [vc viewWillAppear:0]; printf("Cold open sections %d\n",[vc numberOfSectionsInTableView:[vc view]]);id rows=[vc specifiers];
  printf("studio native specifiers %u\n",[rows count]);fflush(0);
- if([rows count]!=23)return 23;
+ if([rows count]!=22)return 23;
  int expectedKeys[]={7,0,3,12,1,2,4,11,6,5,9,10,8};
  int cursor=0;
  for(unsigned j=0;j<[rows count];j++){
@@ -49,10 +50,10 @@
  }
  id table=[vc view];[vc viewWillAppear:0];[table layoutIfNeeded];
  int sections=[vc numberOfSectionsInTableView:table];printf("Table sections %d\n",sections);fflush(0);
- int expectedCounts[]={4,2,1,2,1,2,1,2};
+ int expectedCounts[]={4,2,1,2,1,2,1,1};
  if(sections!=8||cursor!=13)return 39;
  int actual=0;for(int j=0;j<sections;j++){int n=[vc tableView:table numberOfRowsInSection:j];if(n!=expectedCounts[j])return 40;actual+=n;printf("section %d rows %d\n",j,n);}
- fflush(0);if(actual!=15)return 29;
+ fflush(0);if(actual!=14)return 29;
 #include "render.inc"
 #include "device.inc"
 #include "respring.inc"

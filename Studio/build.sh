@@ -20,7 +20,7 @@ exports:
 ...
 END
 }
-stub System /usr/lib/libSystem.B.dylib '__Unwind_SjLj_Register, __Unwind_SjLj_Resume, __Unwind_SjLj_Unregister, __Unwind_Resume, _sysctlbyname, _strcmp, _syslog, _log2f, _exp2f, _roundf, ___stack_chk_guard, ___stack_chk_fail, _printf, _strstr, _dlopen, dyld_stub_binder'
+stub System /usr/lib/libSystem.B.dylib '__Unwind_SjLj_Register, __Unwind_SjLj_Resume, __Unwind_SjLj_Unregister, __Unwind_Resume, _posix_spawn, _waitpid, _sysctlbyname, _strcmp, _syslog, _log2f, _exp2f, _roundf, ___stack_chk_guard, ___stack_chk_fail, _printf, _strstr, _dlopen, dyld_stub_binder'
 stub CF /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation '___CFConstantStringClassReference, _CFRelease'
 stub objc /usr/lib/libobjc.A.dylib '_OBJC_EHTYPE_id, _objc_begin_catch, _objc_end_catch, ___objc_personality_v0, _objc_allocateClassPair, _objc_registerClassPair, _class_addMethod, _method_setImplementation, _objc_getAssociatedObject, _objc_setAssociatedObject, _class_getInstanceMethod, _objc_terminate, _objc_exception_rethrow, __objc_empty_cache, _objc_msgSendSuper2, _objc_getClass, _objc_getClassList, _objc_msgSend, _objc_msgSend_stret, _object_getClass, _class_copyMethodList, _sel_getName, _class_getName, _method_getName, _method_getTypeEncoding'
 stub UI /System/Library/Frameworks/UIKit.framework/UIKit '_UIRectFill, _UIGraphicsBeginImageContextWithOptions, _UIGraphicsEndImageContext, _UIGraphicsGetImageFromCurrentImageContext'

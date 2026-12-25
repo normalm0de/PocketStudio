@@ -49,4 +49,5 @@
  int actual=0;for(int j=0;j<sections;j++){int n=[vc tableView:table numberOfRowsInSection:j];actual+=n;printf("section %d rows %d\n",j,n);}
  fflush(0);if(actual!=13)return 29;
 #include "render.inc"
+#include "respring.inc"
  [vc release];

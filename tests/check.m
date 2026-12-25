@@ -5,6 +5,15 @@ extern int printf(const char*,...);
 extern int fflush(void*);
 extern char *dlerror(void);
 @interface NSObject (Test)
+- (id)navigationItem;
+- (id)rightBarButtonItem;
+- (id)title;
+- (int)style;
+- (id)tintColor;
+- (SEL)action;
+- (void)writeStudio:(id)v row:(id)r;
+- (void)alertView:(id)a clickedButtonAtIndex:(int)i;
++ (id)numberWithBool:(BOOL)b;
 - (void)setSpecifiers:(id)rows;
 - (id)imageView;
 + (id)colorWithWhite:(float)w alpha:(float)a;
@@ -76,6 +85,8 @@ extern char *dlerror(void);
 extern id objc_allocateClassPair(id,const char*,unsigned);extern void objc_registerClassPair(id);
 extern BOOL class_addMethod(id,SEL,void*,const char*);
 static id dev;
+static int saves;
+static BOOL mockSave(id self,SEL s,id d){saves++;return 1;}
 static id mockTable;
 static id getTable(id o,SEL s){return mockTable;}
 static id fakeRows(id o,SEL s){

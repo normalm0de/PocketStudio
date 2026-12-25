@@ -21,6 +21,7 @@ extern BOOL class_addMethod(id,SEL,void*,const char*);
 - (id)specifiers;
 - (void)setSpecifiers:(id)x;
 @end
+#include "Respring.inc"
 static id details;
 static char rowsKey;
 static id getOption(id self,SEL cmd,id row){
@@ -29,14 +30,16 @@ static id getOption(id self,SEL cmd,id row){
 }
 static void setOption(id self,SEL cmd,id value,id row){
  id d=options();int i=[[row propertyForKey:@"studioKey"]intValue];
+ if([value boolValue]==[getOption(self,cmd,row) boolValue])return;
  [d setObject:value forKey:option(i)];
- if(![d writeToFile:PATH atomically:1])alert(@"Studio",@"Unable to save this setting.");
+ if(![self saveStudioOptions:d]){alert(@"Studio",@"Unable to save this setting.");return;}
+ pending=1;showRespring(self);
 }
 static id studioRows(id self,SEL cmd){
  id rows=objc_getAssociatedObject(self,&rowsKey);if(rows)return rows;
  rows=[C(NSMutableArray)array];
  objc_setAssociatedObject(self,&rowsKey,rows,1);
- [self setTitle:@"Studio"];
+ [self setTitle:@"Studio"];showRespring(self);
  int order[]={0,3,12,1,2,4,5,6,7,8,9,10,11};
  id labels[]={@"Exposure Readout",@"Power Saver",@"Dim After 1 Minute",@"Volume Shortcut",@"Photo Info",@"Status Summary",@"Switcher Buttons",@"FineCamera",@"AirBadge",@"NoSpot",@"ClassicLock",@"TwinSliders",@"Max JPEG Quality"};
  for(int j=0;j<13;j++){
@@ -82,6 +85,9 @@ static void nativeSettings(void){
  class_addMethod(details,@selector(specifiers),studioRows,"@8@0:4");
  class_addMethod(details,@selector(readStudio:),getOption,"@12@0:4@8");
  class_addMethod(details,@selector(writeStudio:row:),setOption,"v16@0:4@8@12");
+ class_addMethod(details,@selector(saveStudioOptions:),saveOptions,"c12@0:4@8");
+ class_addMethod(details,@selector(confirmStudioRestart:),confirmRestart,"v12@0:4@8");
+ class_addMethod(details,@selector(alertView:clickedButtonAtIndex:),answerRestart,"v16@0:4@8i12");
  objc_registerClassPair(details);
  void *m=class_getInstanceMethod(C(PrefsListController),@selector(specifiers));
  if(m)oldRows=method_setImplementation(m,rootRows);

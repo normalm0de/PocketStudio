@@ -30,3 +30,7 @@ The previous settings test counted definitions and missed the empty list. A fres
 ## TwinSliders 1.4.0
 
 Removed the extra orientation button and all calls to the lock manager. The native playback page remains unchanged. The flashlight draws the native bezel and a tiled strip of its grille at runtime, with a silver torch and gold highlights while lit. Checked both states in an on-device render alongside the original button. The 59 × 60 point button is centered vertically beside the sliders. The physical LED was not activated by the test.
+
+## Studio 1.5.0
+
+The isolated Preferences host verified a hidden button initially and on unchanged input, a tinted Done-style Respring button after a simulated save, retention after Cancel and availability on a second Studio controller in the same process. No restart signal was sent in the test. The stored preferences matched the pre-install backup. Only Settings was closed for the upgrade.

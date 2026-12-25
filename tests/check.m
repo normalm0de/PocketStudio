@@ -34,6 +34,8 @@ extern char *dlerror(void);
 + (id)indexPathForRow:(int)i inSection:(int)s;
 - (void)viewWillAppear:(BOOL)y;
 - (id)propertyForKey:(id)k;
++ (id)dictionaryWithContentsOfFile:(id)path;
+- (id)pageForProperties:(id)p file:(id)name;
 - (id)controllerForSpecifier:(id)s;
 - (Rect)frame;
 - (id)image;
@@ -87,6 +89,8 @@ extern id objc_allocateClassPair(id,const char*,unsigned);extern void objc_regis
 extern BOOL class_addMethod(id,SEL,void*,const char*);
 static id dev;
 static int saves;
+static BOOL simulated;
+static id mockRead(id self,SEL s,id r){return [C(NSNumber)numberWithBool:simulated];}
 static BOOL mockSave(id self,SEL s,id d){saves++;return 1;}
 static id mockTable;
 static id getTable(id o,SEL s){return mockTable;}

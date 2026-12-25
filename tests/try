@@ -6,12 +6,13 @@ stage="/var/tmp/pstest.$RANDOM.$RANDOM"
 ./usb "mkdir -m700 $stage"
 cleanup(){
  rm -rf "$tmp"
- ./usb "cd $stage && rm -f check idle fc.dylib studio.dylib mock.png && cd / && rmdir $stage"
+ ./usb "cd $stage && rm -f check idle fc.dylib studio.dylib mock.png battery.png storage.png exif.png sample.plist && cd / && rmdir $stage"
 }
 trap cleanup EXIT
 dpkg-deb -x packages/current/FineCamera.deb "$tmp"
 dpkg-deb -x packages/current/Studio.deb "$tmp"
 r="cd $stage &&"
+./usb "${r} cat >sample.plist" <tests/sample.plist
 gzip -c Monitor/idle|./usb "$r gzip -dc >idle && chmod 700 idle"
 gzip -c "$tmp"/Library/MobileSubstrate/DynamicLibraries/Studio.dylib|./usb "$r gzip -dc >studio.dylib && chmod 700 studio.dylib"
 gzip -c tests/check | ./usb "$r gzip -dc >check && chmod 700 check"

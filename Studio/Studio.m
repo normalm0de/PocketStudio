@@ -59,34 +59,12 @@ static id option(int i){
  id names[]={@"Camera readout",@"Power saver",@"Dim after 60 s",@"Volume shortcut",@"Photo EXIF",@"Status panel",@"Switcher tools",@"FineCamera",@"AirBadge",@"NoSpot",@"ClassicLock",@"TwinSliders",@"Max JPEG request"};
  return names[i];
 }
-static char assetKey;
-@interface PSStudioTools:NSObject
-@end
-@implementation PSStudioTools
-- (void)exif:(id)sender{
- @try{
- id a=objc_getAssociatedObject(self,&assetKey);
- id url=[a respondsToSelector:@selector(mainFileURL)]?[a mainFileURL]:0;
- if(!url && [a respondsToSelector:@selector(pathForImageFile)] && [a pathForImageFile])url=[C(NSURL) fileURLWithPath:[a pathForImageFile]];
- void *src=url?CGImageSourceCreateWithURL(url,0):0;
- id p=src?CGImageSourceCopyPropertiesAtIndex(src,0,0):0;
- if(src)CFRelease(src);
- if(!p){alert(@"Photo info",@"Original image unavailable.");return;}
- [p autorelease];
- id e=[p objectForKey:@"{Exif}"],t=[p objectForKey:@"{TIFF}"];
- double sec=[[e objectForKey:@"ExposureTime"]doubleValue];
- id speed=sec>0&&sec<1?F(@"1/%.0f s",1/sec):[e objectForKey:@"ExposureTime"]?:@"–";
- id iso=[e objectForKey:@"ISOSpeedRatings"];
- alert([url lastPathComponent],F(@"%@\n%@ × %@ px\n%@   ·   ISO %@\nf/%@   ·   %@ mm\nExposure bias %@ EV\nFlash code %@   ·   Metering %@\n%@",
- [t objectForKey:@"Model"]?:@"Image",[p objectForKey:@"PixelWidth"],[p objectForKey:@"PixelHeight"],speed,[iso count]?[iso objectAtIndex:0]:@"–",[e objectForKey:@"FNumber"]?:@"–",[e objectForKey:@"FocalLength"]?:@"–",[e objectForKey:@"ExposureBiasValue"]?:@"–",[e objectForKey:@"Flash"]?:@"–",[e objectForKey:@"MeteringMode"]?:@"–",[e objectForKey:@"DateTimeOriginal"]?:@""));
- }@catch(id ex){alert(@"Photo info",@"Metadata unavailable.");}
-}
-@end
+#include "PhotoInfo.inc"
 #include "Native.inc"
 static char marker;
 static PSStudioTools *helper(id editor){
  PSStudioTools *h=objc_getAssociatedObject(editor,&marker);
- if(!h){h=[[PSStudioTools new]autorelease];objc_setAssociatedObject(editor,&marker,h,1);}
+ if(!h){h=[[PSStudioTools new]autorelease];h->editor=editor;objc_setAssociatedObject(editor,&marker,h,1);}
  return h;
 }
 static void (*editStart)(id,SEL,id,id,id);

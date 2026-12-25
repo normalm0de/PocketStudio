@@ -7,13 +7,22 @@ extern int waitpid(int,int*,int);
 - (BOOL)saveStudioOptions:(id)d;
 - (int)cancelButtonIndex;
 @end
-static BOOL pending;
+static unsigned pending,baseline;
 static void showRespring(id self){
- if(!pending)return;
  id nav=[self navigationItem];
+ if(!pending){[nav setRightBarButtonItem:0];return;}
  id button=[[[C(UIBarButtonItem)alloc]initWithTitle:@"Respring" style:2 target:self action:@selector(confirmStudioRestart:)]autorelease];
  [button setTintColor:chromeColor(.13,.39,.77,1)];
  [nav setRightBarButtonItem:button];
+}
+// Keys read at SpringBoard startup or when the switcher is built.
+static void updatePending(id self,int i,BOOL old,BOOL value){
+ if(i!=6&&i!=8&&i!=9&&i!=10&&i!=11)return;
+ unsigned bit=1u<<i;
+ if(!(pending&bit))baseline=(baseline&~bit)|(old?bit:0);
+ if(value==!!(baseline&bit))pending&=~bit;
+ else pending|=bit;
+ showRespring(self);
 }
 static BOOL saveOptions(id self,SEL cmd,id d){
  return [d writeToFile:PATH atomically:1];

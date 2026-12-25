@@ -19,8 +19,10 @@ extern BOOL class_addMethod(id,SEL,void*,const char*);
 + (id)numberWithInt:(int)v;
 - (void)setTitle:(id)n;
 - (id)specifiers;
+- (id)readStudio:(id)row;
 - (void)setSpecifiers:(id)x;
 @end
+#include "DevicePages.inc"
 #include "Respring.inc"
 static id details;
 static char rowsKey;
@@ -30,10 +32,11 @@ static id getOption(id self,SEL cmd,id row){
 }
 static void setOption(id self,SEL cmd,id value,id row){
  id d=options();int i=[[row propertyForKey:@"studioKey"]intValue];
- if([value boolValue]==[getOption(self,cmd,row) boolValue])return;
+ BOOL old=[[self readStudio:row]boolValue];
+ if([value boolValue]==old)return;
  [d setObject:value forKey:option(i)];
  if(![self saveStudioOptions:d]){alert(@"Studio",@"Unable to save this setting.");return;}
- pending=1;showRespring(self);
+ updatePending(self,i,old,[value boolValue]);
 }
 static id studioRows(id self,SEL cmd){
  id rows=objc_getAssociatedObject(self,&rowsKey);if(rows)return rows;
@@ -45,12 +48,12 @@ static id studioRows(id self,SEL cmd){
  struct Section groups[]={
   {@"Camera", @"FineCamera adds the PRO and KIT controls to rear-camera Photo mode.",4,{7,0,3,12}},
   {@"Camera Power", @"Power Saver slows the exposure readout and turns off live analysis. Dimming works independently in Camera.",2,{1,2}},
-  {@"Photos", @"Show EXIF in the Photos Edit toolbar.",1,{4}},
+  {@"Photos", @"Show EXIF under Edit in Photos and Camera.",1,{4}},
   {@"App Switcher", @"The flashlight appears beside the volume and brightness sliders.",2,{11,6}},
   {@"Notification Center", @"Show free space, estimated photo count, battery health and cycle count.",1,{5}},
   {@"Home & Lock Screens", @"Use the classic unlock slider and double-press Home for the camera shortcut when Classic Lock is on.",2,{9,10}},
   {@"Status Bar", @"Display five bars and AT&T in Airplane Mode. This only changes the icon.",1,{8}},
-  {@"Battery Information",gauge(),0,{0}}
+
  };
  id labels[]={@"Exposure Readout",@"Power Saver",@"Dim After 1 Minute",@"Volume Shortcut",@"Photo Info",@"Status Summary",@"Flashlight Button",@"FineCamera",@"AT&T Badge",@"Hide Spotlight",@"Classic Lock",@"Twin Sliders",@"Max JPEG Quality"};
  for(unsigned g=0;g<sizeof groups/sizeof groups[0];g++){
@@ -62,8 +65,15 @@ static id studioRows(id self,SEL cmd){
    int i=section->keys[j];
    id row=[C(PSSpecifier)preferenceSpecifierNamed:labels[i] target:self set:@selector(writeStudio:row:) get:@selector(readStudio:) detail:0 cell:6 edit:0];
    [row setProperty:[C(NSNumber)numberWithInt:i] forKey:@"studioKey"];
+   if(!j)[row setProperty:tile(g) forKey:@"iconImage"];
    [rows addObject:row];
   }
+ }
+ heading(rows,@"Device");
+ for(int i=0;i<2;i++){
+  id link=[C(PSSpecifier)preferenceSpecifierNamed:i?@"Storage":@"Battery" target:self set:0 get:0 detail:i?storageClass:healthClass cell:1 edit:0];
+  [link setProperty:tile(7+i) forKey:@"iconImage"];
+  [rows addObject:link];
  }
  [self setSpecifiers:rows];
  return rows;
@@ -91,6 +101,7 @@ static id rootRows(id o,SEL s){
 }
 static void nativeSettings(void){
  if(!C(PSListController)||!C(PSSpecifier))return;
+ healthClass=deviceClass("PSStudioBattery",0);storageClass=deviceClass("PSStudioStorage",1);
  details=objc_allocateClassPair(C(PSListController),"AlexStudioController",0);
  if(!details)return;
  class_addMethod(details,@selector(specifiers),studioRows,"@8@0:4");

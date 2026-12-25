@@ -1,8 +1,8 @@
+#include "Mixer.inc"
 extern id objc_allocateClassPair(id,const char*,unsigned);
 extern void objc_registerClassPair(id);
 extern BOOL class_addMethod(id,SEL,void*,const char*);
 @interface NSObject (PSNative)
-+ (id)imageWithContentsOfFile:(id)path;
 + (id)preferenceSpecifierNamed:(id)name target:(id)t set:(SEL)s get:(SEL)g detail:(id)c cell:(int)kind edit:(id)edit;
 + (id)groupSpecifierWithName:(id)n;
 + (id)array;
@@ -67,7 +67,7 @@ static id rootRows(id o,SEL s){
   }
   id link=[C(PSSpecifier)preferenceSpecifierNamed:@"Studio" target:o set:0 get:0 detail:details cell:1 edit:0];
   [link setIdentifier:@"local.alex.studio"];
-  id image=[C(UIImage)imageWithContentsOfFile:@"/Applications/Preferences.app/Camera@2x.png"];
+  id image=mixerIcon();
   if(image)[link setProperty:image forKey:@"iconImage"];
   if(![rows isKindOfClass:C(NSMutableArray)])rows=[[rows mutableCopy]autorelease];
   [rows insertObject:link atIndex:index];

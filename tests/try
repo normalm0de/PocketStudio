@@ -17,3 +17,4 @@ gzip -c "$tmp"/Library/MobileSubstrate/DynamicLibraries/Studio.dylib|./usb "$r g
 gzip -c tests/check | ./usb "$r gzip -dc >check && chmod 700 check"
 gzip -c "$tmp"/Library/MobileSubstrate/DynamicLibraries/FineCamera.dylib|./usb "$r gzip -dc >fc.dylib && chmod 700 fc.dylib"
 ./usb "$r ./idle|grep 'camera foreground=0 .*device busy=0' && ./check"
+if [[ -n "${PREVIEW:-}" ]]; then ./usb "$r cat mock.png" >"$PREVIEW"; fi

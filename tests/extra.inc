@@ -17,12 +17,23 @@
  id listClass=objc_allocateClassPair(C(UIView),"SBBulletinListView",0);
  class_addMethod(listClass,@selector(layoutForOrientation:),zero,"v12@0:4i8");
  class_addMethod(listClass,@selector(slidingView),win,"@8@0:4");
- class_addMethod(listClass,@selector(tableView),zero,"@8@0:4");objc_registerClassPair(listClass);
+ class_addMethod(listClass,@selector(tableView),getTable,"@8@0:4");objc_registerClassPair(listClass);
  if(!dlopen("./studio.dylib",2)){printf("studio load %s\n",dlerror());return 9;}
  id list=[[listClass alloc]initWithFrame:R(0,0,320,480)];
+ mockTable=[[[C(UIView)alloc]initWithFrame:R(0,20,320,440)]autorelease];[list addSubview:mockTable];
  [list layoutForOrientation:1];[list layoutForOrientation:1];
  printf("NC cards %u\n",[[list subviews]count]);fflush(0);
- if([[list subviews]count]!=1)return 24;
+ if([[list subviews]count]!=2)return 24;
+ id card=[[list subviews]lastObject];Rect frame=[card frame],tab=[mockTable frame];
+ if(frame.y<20||tab.y<frame.y+frame.h||tab.y+tab.h!=460)return 26;
+ id background=[[[card subviews]objectAtIndex:0]image];if(!background)return 27;
+ printf("Widget y=%.1f..%.1f table y=%.1f..%.1f\n",frame.y,frame.y+frame.h,tab.y,tab.y+tab.h);fflush(0);
+ id linen=[C(UIImage)imageWithContentsOfFile:@"/System/Library/CoreServices/SpringBoard.app/BulletinListLinen@2x.png"];
+ if(linen)[list setBackgroundColor:[C(UIColor)colorWithPatternImage:linen]];
+ [list layoutIfNeeded];UIGraphicsBeginImageContextWithOptions((Point){320,110},0,2);
+ [[list layer]renderInContext:UIGraphicsGetCurrentContext()];
+ [UIImagePNGRepresentation(UIGraphicsGetImageFromCurrentImageContext())writeToFile:@"mock.png" atomically:1];
+ UIGraphicsEndImageContext();
  id root=[rootClass new];id rootRows=[root specifiers];
  printf("Settings link %s, total %u\n",[[[rootRows objectAtIndex:1]name]UTF8String],[[root specifiers]count]);fflush(0);
  if([[root specifiers]count]!=3)return 25;

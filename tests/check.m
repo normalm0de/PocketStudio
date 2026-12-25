@@ -5,6 +5,11 @@ extern int printf(const char*,...);
 extern int fflush(void*);
 extern char *dlerror(void);
 @interface NSObject (Test)
+- (Rect)frame;
+- (id)image;
+- (void)setBackgroundColor:(id)c;
++ (id)colorWithPatternImage:(id)i;
++ (id)imageWithContentsOfFile:(id)p;
 - (void)layout;
 - (void)layoutForOrientation:(int)i;
 - (id)actionsForTarget:(id)o forControlEvent:(unsigned)i;
@@ -51,6 +56,8 @@ extern char *dlerror(void);
 extern id objc_allocateClassPair(id,const char*,unsigned);extern void objc_registerClassPair(id);
 extern BOOL class_addMethod(id,SEL,void*,const char*);
 static id dev;
+static id mockTable;
+static id getTable(id o,SEL s){return mockTable;}
 static id fakeRows(id o,SEL s){
  static id a;
  if(!a){a=[C(NSMutableArray)array];[a addObject:[C(PSSpecifier)emptyGroupSpecifier]];[a addObject:[C(PSSpecifier)emptyGroupSpecifier]];}

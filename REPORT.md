@@ -18,3 +18,7 @@ Test the switcher LED away from eyes and confirm it switches off. Test rotation,
 
 The test host located KIT by coordinates, checked the registered control action, verified the centers of all 20 menu items and checked that Close returned touches to the preview. It also verified the native Studio link, 13 switch rows and one Notification Center card after two layouts with an empty table. The live Settings process reported inserting the Studio link at index 4. The live SpringBoard process reported laying out the 320 × 56 summary. All installed files matched the current packages.
 The live Camera process logged Kit visible=1 after the tap on the rear photo screen.
+
+## Studio 1.2.1
+
+Tested two consecutive layouts with a mock notification table on the device and inspected a 2× render using the Stocks background and original linen. The test preserved the bottom of the table. Live SpringBoard measured a 20-point status bar, widget from y=25 through y=96 and notification list starting at y=100. Only Studio was upgraded.

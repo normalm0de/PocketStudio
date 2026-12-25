@@ -47,7 +47,7 @@ static id studioRows(id self,SEL cmd){
   {@"Camera Power", @"Power Saver slows the exposure readout and turns off live analysis. Dimming works independently in Camera.",2,{1,2}},
   {@"Photos", @"Show an EXIF button when viewing a photo.",1,{4}},
   {@"App Switcher", @"The flashlight appears beside the volume and brightness sliders.",2,{11,6}},
-  {@"Notification Center", @"Show free space, estimated photo count and battery level.",1,{5}},
+  {@"Notification Center", @"Show free space, estimated photo count, battery health and cycle count.",1,{5}},
   {@"Home & Lock Screens", @"Use the classic unlock slider and double-press Home for the camera shortcut when Classic Lock is on.",2,{9,10}},
   {@"Status Bar", @"Display five bars and AT&T in Airplane Mode. This only changes the icon.",1,{8}},
   {@"Battery Information",gauge(),0,{0}}

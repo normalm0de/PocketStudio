@@ -18,11 +18,15 @@ static void emptyLabel(id list,SEL cmd,BOOL visible,BOOL animated){
  label(list,cmd,0,0);
 }
 // iOS adds 5pt and 23pt opaque linen segments at the table's top edge.
-// Leave the bottom fade and all notification cells alone.
-static void clearTopLinen(id table){
+// The 23pt bottom fade also draws opaque linen above the grabber.
+static void clearEdgeLinen(id table){
  id views=[table subviews];
  for(unsigned i=0;i<[views count];i++){
   id v=[views objectAtIndex:i];
+  if([v isKindOfClass:C(SBBulletinLinenFadeView)]){
+   if(![v isHidden])[v setHidden:1];
+   continue;
+  }
   if(![v isKindOfClass:C(SBBulletinLinenSegmentView)])continue;
   Rect r=[v frame];
   if(r.y>=0 && r.y+r.h<=28 && r.w==[table bounds].w && ![v isHidden])
@@ -54,7 +58,7 @@ static void placeShade(id list,BOOL create){
  [center setFrame:wide?R(205,165,70,70):R(110,228,100,100)];
  if([base superview]!=parent)[parent insertSubview:base belowSubview:linen];
  [linen setAlpha:.40f];
- clearTopLinen([list tableView]);
+ clearEdgeLinen([list tableView]);
  if(create){
   [list setShowsNoNotificationsLabel:0 animated:0];
   [center startAnimating];

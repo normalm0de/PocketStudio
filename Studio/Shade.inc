@@ -28,13 +28,13 @@ static id buildCard(float w){
  id bg=[[[C(UIImageView)alloc]initWithFrame:[card bounds]]autorelease];
  id face=widgetFace();[bg setImage:face];[bg setAutoresizingMask:2];[card addSubview:bg];
  if(!face){[bg setBackgroundColor:chromeColor(.11,.13,.16,.88)];[[bg layer]setCornerRadius:9];}
- id main=widgetText(card,R(16,8,w-125,30),21,0,0);
- id detail=widgetText(card,R(16,36,w-125,24),13,1,0);
+ id main=widgetText(card,R(16,8,w-147,30),21,0,0);
+ id detail=widgetText(card,R(16,36,w-147,24),13,1,0);
  [main setAutoresizingMask:2];[detail setAutoresizingMask:2];
- [widgetText(card,R(w-98,7,92,33),25,0,1)setAutoresizingMask:1];
- [widgetText(card,R(w-98,37,92,22),13,1,1)setAutoresizingMask:1];
+ [widgetText(card,R(w-120,7,116,33),16,0,1)setAutoresizingMask:1];
+ [widgetText(card,R(w-120,37,116,22),13,1,1)setAutoresizingMask:1];
  for(int i=0;i<2;i++){
-  id rule=[[[C(UIView)alloc]initWithFrame:R(w-99+i*.5f,13,.5,44)]autorelease];
+  id rule=[[[C(UIView)alloc]initWithFrame:R(w-122+i*.5f,13,.5,44)]autorelease];
   [rule setAutoresizingMask:1];[rule setBackgroundColor:[C(UIColor)colorWithWhite:i alpha:i?.23:.65]];[card addSubview:rule];
  }
  return card;
@@ -80,15 +80,17 @@ static void updateShade(id list,BOOL refresh){
  [card setFrame:R(r.x+8,y,r.w-16,71)];
  reserveSpace(parent,table,y+75,show);
  if(!refresh||!show)return;
- id dev=[C(UIDevice)currentDevice];BOOL was=[dev isBatteryMonitoringEnabled];
- [dev setBatteryMonitoringEnabled:1];float battery=[dev batteryLevel];[dev setBatteryMonitoringEnabled:was];
+ double v[6]={0};
+ BOOL valid=readGauge(v);
+ double health=valid&&v[1]>0&&v[2]>0?100*v[1]/v[2]:0;
+ if(health>100)health=100;
  id info=[[C(NSFileManager)defaultManager]attributesOfFileSystemForPath:@"/var/mobile" error:0];
  double gb=[[info objectForKey:@"NSFileSystemFreeSize"]doubleValue]/1073741824.;
  id items=[card subviews];
  [[items objectAtIndex:1]setText:F(@"%.1f GB free",gb)];
  [[items objectAtIndex:2]setText:F(@"About %.0f photos",gb*1024/3)];
- [[items objectAtIndex:3]setText:battery<0?@"–":F(@"%.0f%%",battery*100)];
- [[items objectAtIndex:4]setText:yes(@"Power saver",0)?@"Battery · Eco":@"Battery"];
+ [[items objectAtIndex:3]setText:health>0?F(@"%.0f%% Health",health):@"Health –"];
+ [[items objectAtIndex:4]setText:valid&&v[3]>=0?F(@"%.0f cycle%@",v[3],v[3]==1?@"":@"s"):@"Cycles –"];
  syslog(5,"PocketStudio: shade status=%d widget=%d..%d table=%d",(int)bar,(int)y,(int)y+71,(int)[table frame].y);
  }@catch(id e){syslog(4,"PocketStudio: status summary failed");}
 }

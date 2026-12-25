@@ -1,6 +1,6 @@
 Package: local.alex.studioloop
 Name: StudioLoop
-Version: 1.1.2
+Version: 1.2.1
 Architecture: iphoneos-arm
 Depends: mobilesubstrate, firmware (= 6.1.3)
 Section: Tweaks

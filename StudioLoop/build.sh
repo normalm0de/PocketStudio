@@ -26,6 +26,7 @@ stub System /usr/lib/libSystem.B.dylib '__Unwind_SjLj_Register, __Unwind_SjLj_Re
 stub CF /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation '___CFConstantStringClassReference'
 stub objc /usr/lib/libobjc.A.dylib '_OBJC_EHTYPE_id, _objc_begin_catch, _objc_end_catch, ___objc_personality_v0, _method_setImplementation, _objc_getAssociatedObject, _objc_setAssociatedObject, _class_getInstanceMethod, _objc_terminate, _objc_exception_rethrow, __objc_empty_cache, _objc_msgSendSuper2, _objc_getClass, _objc_getClassList, _objc_msgSend, _objc_msgSend_stret, _object_getClass, _class_copyMethodList, _sel_getName, _class_getName, _method_getName, _method_getTypeEncoding'
 stub UI /System/Library/Frameworks/UIKit.framework/UIKit '_UIGraphicsBeginImageContextWithOptions, _UIGraphicsEndImageContext, _UIGraphicsGetImageFromCurrentImageContext'
+stub Quartz /System/Library/Frameworks/QuartzCore.framework/QuartzCore _CACurrentMediaTime
 stub Foundation /System/Library/Frameworks/Foundation.framework/Foundation '_OBJC_CLASS_$_NSObject, _OBJC_METACLASS_$_NSObject'
 clang -target armv7-apple-ios6.1 -fobjc-exceptions -fexceptions -ffreestanding -Os -Wall -Werror -c StudioLoop.m -o "$tmp/t.o"
 ld -dylib -arch armv7 -iphoneos_version_min 6.1 -install_name /Library/MobileSubstrate/DynamicLibraries/StudioLoop.dylib "$tmp/t.o" "$tmp"/*.tbd -o "$dest/StudioLoop.dylib"

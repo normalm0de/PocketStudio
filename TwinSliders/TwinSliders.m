@@ -1,6 +1,7 @@
 #include "UI.h"
 #include "../Options.h"
 #include "tools.inc"
+#include "Glyphs.inc"
 static char key;
 static id (*views)(id,SEL);
 static void (*layout)(id,SEL),(*appear)(id,SEL,int);
@@ -41,27 +42,29 @@ static void alignTracks(TSControls *t);
  [C(NSObject)cancelPreviousPerformRequestsWithTarget:self selector:@selector(turnOff:) object:0];
  @try{
  if(lit && setTorch(0))lit=0;
- [lamp setTitle:lit?@"Retry":@"LED" forState:0];
- }@catch(id e){[lamp setTitle:@"Retry" forState:0];}
+ [lamp setSelected:lit];
+ }@catch(id e){[lamp setSelected:lit];}
 }
 - (void)tap:(id)sender{
  @try{
  if(sender==rotate){
  id m=[C(SBOrientationLockManager) sharedInstance];
  if([m isLocked])[m unlock];else [m lock];
- [rotate setTitle:[m isLocked]?@"Fixed":@"Rotate" forState:0];return;
+ [rotate setSelected:[m isLocked]];return;
  }
  if(lit){[self turnOff:0];return;}
  lit=setTorch(1);
- [lamp setTitle:lit?@"Off":@"Busy" forState:0];
+ [lamp setSelected:lit];
  if(lit)[self performSelector:@selector(turnOff:) withObject:0 afterDelay:60];
- }@catch(id e){[sender setTitle:@"Busy" forState:0];}
+ }@catch(id e){syslog(4,"TwinSliders: control unavailable");}
 }
 - (id)tool:(id)v title:(id)name{
  id button=[C(UIButton)buttonWithType:0];
- [button setTitle:name forState:0];[[button titleLabel]setFont:[C(UIFont)boldSystemFontOfSize:11]];
- [button setBackgroundColor:[C(UIColor)colorWithWhite:0 alpha:.48]];
- [[button layer]setCornerRadius:6];[button addTarget:self action:@selector(tap:) forControlEvents:64];
+ BOOL rotation=lamp!=0;
+ chrome(button);[button setImage:symbol(rotation) forState:0];
+ [button setAccessibilityLabel:rotation?@"Orientation lock":@"Flashlight"];
+ if(rotation)[button setSelected:[[C(SBOrientationLockManager)sharedInstance]isLocked]];
+ [button addTarget:self action:@selector(tap:) forControlEvents:64];
  [v addSubview:button];return button;
 }
 @end
@@ -110,7 +113,7 @@ static id pages(id bar,SEL s){
 static void shown(id bar,SEL s,int index){
  appear(bar,s,index);
  id list=views(bar,@selector(views));
- for(unsigned i=0;i<[list count];i++){ TSControls *t=objc_getAssociatedObject([list objectAtIndex:i],&key); syncLight(t); alignTracks(t); [t performSelector:@selector(settled:) withObject:[list objectAtIndex:i] afterDelay:.55]; }
+ for(unsigned i=0;i<[list count];i++){ TSControls *t=objc_getAssociatedObject([list objectAtIndex:i],&key); syncLight(t); alignTracks(t); if(t&&t->rotate)[t->rotate setSelected:[[C(SBOrientationLockManager)sharedInstance]isLocked]]; [t performSelector:@selector(settled:) withObject:[list objectAtIndex:i] afterDelay:.55]; }
 }
 static BOOL canCancel(id bar,SEL s,id v){
  if([v isKindOfClass:C(SBAppSwitcherSlider)]||[v isKindOfClass:C(SBAppSwitcherVolumeSlider)])return 0;

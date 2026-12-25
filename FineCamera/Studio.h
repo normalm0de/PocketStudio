@@ -54,3 +54,9 @@ extern id const kCVPixelBufferPixelFormatTypeKey;
 - (BOOL)isRawCaptureSupported;
 - (id)imageOutput;
 @end
+@interface NSObject (KitTouch)
+- (Point)convertPoint:(Point)p fromView:(id)source;
+- (id)hitTest:(Point)p withEvent:(id)e;
+- (Rect)frame;
+- (id)superview;
+@end

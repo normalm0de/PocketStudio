@@ -13,3 +13,8 @@
 ## Remaining hands-on checks
 
 Test the switcher LED away from eyes and confirm it switches off. Test rotation, the Notification Center header and opening a single photo in Photos. Check scope alignment, live output, orientation, focus assistance, presets, exposure bracketing, interval counts and restoration of brightness. Verify the optional quality setting against actual files. A 10-shot sequence takes at least 45 seconds at the shortest spacing. No multi-shot capture was started automatically. Test a representative scene before relying on the experimental features.
+
+## Version 1.2.0
+
+The test host located KIT by coordinates, checked the registered control action, verified the centers of all 20 menu items and checked that Close returned touches to the preview. It also verified the native Studio link, 13 switch rows and one Notification Center card after two layouts with an empty table. The live Settings process reported inserting the Studio link at index 4. The live SpringBoard process reported laying out the 320 × 56 summary. All installed files matched the current packages.
+The live Camera process logged Kit visible=1 after the tap on the rear photo screen.

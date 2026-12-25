@@ -1,4 +1,5 @@
 #include "UI.h"
+#include "../Chrome.h"
 #define F(...) [C(NSString) stringWithFormat:__VA_ARGS__]
 #define PATH @"/var/mobile/Library/Preferences/local.alex.studio.plist"
 extern void *CGImageSourceCreateWithURL(id,id);
@@ -79,72 +80,30 @@ static id option(int i){
  [t objectForKey:@"Model"]?:@"Image",[p objectForKey:@"PixelWidth"],[p objectForKey:@"PixelHeight"],speed,[iso count]?[iso objectAtIndex:0]:@"–",[e objectForKey:@"FNumber"]?:@"–",[e objectForKey:@"FocalLength"]?:@"–",[e objectForKey:@"ExposureBiasValue"]?:@"–",[e objectForKey:@"Flash"]?:@"–",[e objectForKey:@"MeteringMode"]?:@"–",[e objectForKey:@"DateTimeOriginal"]?:@""));
  }@catch(id ex){alert(@"Photo info",@"Metadata unavailable.");}
 }
-- (void)change:(id)b{
- id d=options();[d setObject:[C(NSNumber)numberWithBool:[b isOn]] forKey:option([b tag])];
- if(![d writeToFile:PATH atomically:1]){[b setOn:![b isOn]];alert(@"Studio",@"Unable to save.");}
-}
-- (void)close:(id)b{[panel removeFromSuperview];panel=0;}
-- (void)open:(id)b{
- if(panel){[self close:b];return;}
- id root=[host view]; Rect r=[root bounds];
- panel=[[[C(UIScrollView)alloc]initWithFrame:r]autorelease];
- [panel setBackgroundColor:[C(UIColor)colorWithWhite:.14 alpha:1]];
- [panel setAutoresizingMask:18]; [root addSubview:panel];
- [panel setContentSize:(Point){r.w,763}];
- label(panel,R(14,8,290,28),@"Pocket Studio   /   iPhone 4S");
- [label(panel,R(14,38,294,68),gauge())setNumberOfLines:3];
- for(int i=0;i<13;i++){
-  label(panel,R(14,111+i*44,185,36),option(i));
-  id sw=[[[C(UISwitch)alloc]initWithFrame:R(r.w-98,115+i*44,80,30)]autorelease];
-  [sw setTag:i];[sw setOn:yes(option(i),i==0||(i>=4&&i<12))];
-  [sw addTarget:self action:@selector(change:) forControlEvents:4096];[panel addSubview:sw];
- }
- id note=label(panel,R(14,684,292,66),@"Reopen apps after changes. System tweaks apply on SpringBoard restart. Tap Studio again to close.");
- [note setNumberOfLines:3];
-}
 @end
+#include "Native.inc"
 static char marker;
 static PSStudioTools *helper(id o){
  PSStudioTools *h=objc_getAssociatedObject(o,&marker);
  if(!h){h=[[PSStudioTools new]autorelease];h->host=o;objc_setAssociatedObject(o,&marker,h,1);}
  return h;
 }
-static void (*settings)(id,SEL,BOOL),(*photos)(id,SEL),(*notify)(id,SEL,BOOL,BOOL);
-static void prefs(id o,SEL s,BOOL a){
- settings(o,s,a);
- id nav=[o navigationItem];
- if(![nav rightBarButtonItem]){
- id button=[[[C(UIBarButtonItem)alloc]initWithTitle:@"Studio" style:0 target:helper(o) action:@selector(open:)]autorelease];
- [nav setRightBarButtonItem:button];}
-}
+static void (*photos)(id,SEL);
 static void browser(id o,SEL s){
  photos(o,s);if(!yes(@"Photo EXIF",1))return;
  id v=[o view]; if(objc_getAssociatedObject(v,&marker))return;
  id b=[C(UIButton)buttonWithType:0]; [b setFrame:R(8,52,54,34)];
- [b setBackgroundColor:[C(UIColor)colorWithWhite:0 alpha:.65]];[[b layer]setCornerRadius:6];
+ chrome(b);
  [b setTitle:@"EXIF" forState:0];[[b titleLabel]setFont:[C(UIFont)boldSystemFontOfSize:12]];
  [b addTarget:helper(o) action:@selector(exif:) forControlEvents:64];[v addSubview:b];objc_setAssociatedObject(v,&marker,b,1);
 }
-static void nc(id o,SEL s,BOOL a,BOOL b){
- notify(o,s,a,b);
- @try{
- id table=[[o listView]tableView],old=[table tableHeaderView];
- if(!table || (old && [old tag]!=60341))return;
- if(!yes(@"Status panel",1)){if(old)[table setTableHeaderView:0];return;}
- id dev=[C(UIDevice)currentDevice];BOOL was=[dev isBatteryMonitoringEnabled];
- [dev setBatteryMonitoringEnabled:1];float battery=[dev batteryLevel];[dev setBatteryMonitoringEnabled:was];
- id info=[[C(NSFileManager)defaultManager]attributesOfFileSystemForPath:@"/var/mobile" error:0];
- double gb=[[info objectForKey:@"NSFileSystemFreeSize"]doubleValue]/1073741824.;
- id v=old?:[[[C(UIView)alloc]initWithFrame:R(0,0,320,56)]autorelease];[v setTag:60341];
- id l=old?[[v subviews]objectAtIndex:0]:label(v,R(14,3,295,50),@"");
- [l setNumberOfLines:2]; [l setText:F(@"Camera   ·   %@ battery   ·   %.1f GB free\n≈ %.0f photos at 3 MB each   ·   %@",battery<0?@"–":F(@"%.0f%%",battery*100),gb,gb*1024/3,yes(@"Power saver",0)?@"Eco":@"Normal")];
- if(!old)[table setTableHeaderView:v];
- }@catch(id ex){}
-}
+#include "Shade.inc"
 #define HOOK(c,sel,old,fn) do{void *m=class_getInstanceMethod(C(c),@selector(sel));if(m)old=method_setImplementation(m,fn);}while(0)
 __attribute__((constructor)) static void start(void){
- HOOK(PrefsListController,viewDidAppear:,settings,prefs);
+ nativeSettings();
  if(!C(SpringBoard)){HOOK(PLPhotoBrowserController,viewDidAppear,photos,browser);}
+ HOOK(SBBulletinListView,layoutForOrientation:,orientation,laidOut);
+ HOOK(SBBulletinListController,finishShowingListView,finish,appeared);
  HOOK(SBBulletinListController,prepareToShowListViewAnimated:aboveBanner:,notify,nc);
- syslog(5,"PocketStudio: settings=%d photos=%d center=%d",!!settings,!!photos,!!notify);
+ syslog(5,"PocketStudio: settings=%d photos=%d center=%d",!!oldRows,!!photos,!!notify);
 }

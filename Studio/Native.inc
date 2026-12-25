@@ -1,0 +1,84 @@
+extern id objc_allocateClassPair(id,const char*,unsigned);
+extern void objc_registerClassPair(id);
+extern BOOL class_addMethod(id,SEL,void*,const char*);
+@interface NSObject (PSNative)
++ (id)preferenceSpecifierNamed:(id)name target:(id)t set:(SEL)s get:(SEL)g detail:(id)c cell:(int)kind edit:(id)edit;
++ (id)groupSpecifierWithName:(id)n;
++ (id)array;
+- (void)addObject:(id)obj;
+- (void)insertObject:(id)o atIndex:(unsigned)n;
+- (id)mutableCopy;
+- (void)setIdentifier:(id)name;
+- (id)identifier;
+- (BOOL)isEqualToString:(id)s;
+- (int)cellType;
+- (id)propertyForKey:(id)k;
+- (void)setProperty:(id)v forKey:(id)k;
+- (int)intValue;
++ (id)numberWithInt:(int)v;
+- (void)setTitle:(id)n;
+- (id)specifiers;
+- (void)setSpecifiers:(id)x;
+@end
+static id details;
+static char rowsKey;
+static id getOption(id self,SEL cmd,id row){
+ int i=[[row propertyForKey:@"studioKey"]intValue];
+ return [C(NSNumber) numberWithBool:yes(option(i),i==0||(i>=4&&i<12))];
+}
+static void setOption(id self,SEL cmd,id value,id row){
+ id d=options();int i=[[row propertyForKey:@"studioKey"]intValue];
+ [d setObject:value forKey:option(i)];
+ if(![d writeToFile:PATH atomically:1])alert(@"Studio",@"Unable to save this setting.");
+}
+static id studioRows(id self,SEL cmd){
+ id rows=objc_getAssociatedObject(self,&rowsKey);if(rows)return rows;
+ rows=[C(NSMutableArray)array];
+ objc_setAssociatedObject(self,&rowsKey,rows,1);
+ [self setTitle:@"Studio"];
+ int order[]={0,3,12,1,2,4,5,6,7,8,9,10,11};
+ id labels[]={@"Exposure Readout",@"Power Saver",@"Dim After 1 Minute",@"Volume Shortcut",@"Photo Info",@"Status Summary",@"Switcher Buttons",@"FineCamera",@"AirBadge",@"NoSpot",@"ClassicLock",@"TwinSliders",@"Maximum JPEG Quality"};
+ for(int j=0;j<13;j++){
+  int i=order[j];
+  if(j==0||j==3||j==5||j==8){
+   id group=[C(PSSpecifier)groupSpecifierWithName:j==0?@"Camera":j==3?@"Battery":j==5?@"Photos & Status":@"Tweaks"];
+   if(j==3)[group setProperty:gauge() forKey:@"footerText"];
+   if(j==8)[group setProperty:@"Reopen apps after changes. Restart SpringBoard to apply system changes." forKey:@"footerText"];
+   [rows addObject:group];
+  }
+  id row=[C(PSSpecifier)preferenceSpecifierNamed:labels[i] target:self set:@selector(writeStudio:row:) get:@selector(readStudio:) detail:0 cell:6 edit:0];
+  [row setProperty:[C(NSNumber)numberWithInt:i] forKey:@"studioKey"];
+  [rows addObject:row];
+ }
+ return rows;
+}
+static id (*oldRows)(id,SEL);
+static id rootRows(id o,SEL s){
+ id rows=oldRows(o,s);
+ if(!details||![rows count])return rows;
+ @try{
+  unsigned index=[rows count];
+  for(unsigned i=0;i<[rows count];i++){
+   id row=[rows objectAtIndex:i];
+   if([[row identifier]isEqualToString:@"local.alex.studio"])return rows;
+   if(i&&[row cellType]==0&&index==[rows count])index=i;
+  }
+  id link=[C(PSSpecifier)preferenceSpecifierNamed:@"Studio" target:o set:0 get:0 detail:details cell:1 edit:0];
+  [link setIdentifier:@"local.alex.studio"];
+  if(![rows isKindOfClass:C(NSMutableArray)])rows=[[rows mutableCopy]autorelease];
+  [rows insertObject:link atIndex:index];
+  syslog(5,"PocketStudio: inserted Studio at index %u",index);
+ }@catch(id e){syslog(4,"PocketStudio: Settings row unavailable");}
+ return rows;
+}
+static void nativeSettings(void){
+ if(!C(PSListController)||!C(PSSpecifier))return;
+ details=objc_allocateClassPair(C(PSListController),"AlexStudioController",0);
+ if(!details)return;
+ class_addMethod(details,@selector(specifiers),studioRows,"@8@0:4");
+ class_addMethod(details,@selector(readStudio:),getOption,"@12@0:4@8");
+ class_addMethod(details,@selector(writeStudio:row:),setOption,"v16@0:4@8@12");
+ objc_registerClassPair(details);
+ void *m=class_getInstanceMethod(C(PrefsListController),@selector(specifiers));
+ if(m)oldRows=method_setImplementation(m,rootRows);
+}

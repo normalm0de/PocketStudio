@@ -1,5 +1,6 @@
 #include "Legacy.h"
 #include "Studio.h"
+#include "../Chrome.h"
 #define F(...) [C(NSString) stringWithFormat:__VA_ARGS__]
 #define ctl [C(PLCameraController) sharedInstance]
 #define color(r,g,b,a) [C(UIColor) colorWithRed:r green:g blue:b alpha:a]
@@ -115,6 +116,17 @@ static void restoreExposure(id c) {
 - (void)checkExposure:(id)sender;
 @end
 @implementation FCPanel
+- (id)targetAt:(Point)pt event:(id)e{
+ if(!available(host))return 0;
+ id candidates[]={run,kit,box,kitButton,pro};
+ for(int i=0;i<5;i++){
+  id v=candidates[i];if(!v||[v isHidden]||[v superview]!=host)continue;
+  Point local=[v convertPoint:pt fromView:host];
+  id hit=[v hitTest:local withEvent:e];
+  if(hit)return hit;
+ }
+ return 0;
+}
 #include "Scope.inc"
 #include "Kit.inc"
 - (BOOL)volumeShortcut{
@@ -127,9 +139,9 @@ static void restoreExposure(id c) {
     id b=[C(UIButton) buttonWithType:0];
     [b setFrame:r]; [b setTag:n]; [b setTitle:name forState:0];
     [b setTitleColor:white forState:0]; [b setTitleColor:accent forState:1];
-    [b setBackgroundColor:keyColor]; [[b layer] setCornerRadius:5];
+    chrome(b);
     [[b titleLabel] setFont:[C(UIFont) boldSystemFontOfSize:n==40||n==41?22:12]];
-    [[b layer]setBorderWidth:.5];[[b layer]setBorderColor:[color(.51,.54,.57,1)CGColor]];
+
     [[b titleLabel]setShadowColor:color(0,0,0,1)];[[b titleLabel]setShadowOffset:(Point){0,-1}];
     [b addTarget:self action:@selector(pressed:) forControlEvents:64];
     [parent addSubview:b]; return b;
@@ -140,7 +152,7 @@ static void restoreExposure(id c) {
         name:@"UIApplicationWillResignActiveNotification" object:0];
     #include "KitUI.inc"
     pro=[self button:v title:@"PRO" tag:1 rect:R(8,54,55,34)];
-    [pro setBackgroundColor:dark]; [pro setTitleColor:accent forState:0];
+
     box=[[[C(UIView) alloc] initWithFrame:R(8,235,304,169)] autorelease];
     [box setBackgroundColor:dark]; [[box layer] setCornerRadius:10];
     [box setHidden:1]; [host addSubview:box];
@@ -182,7 +194,14 @@ static void restoreExposure(id c) {
         if(ok){[self beginMeter];[guide setFrame:R(0,44,r.w,r.h-114)];[kit setFrame:R((r.w-304)/2,r.h-279,304,205)];} [box setHidden:!expanded];
         if(ok) {
             [box setFrame:R((r.w-304)/2,r.h-239,304,169)];
+            // Keep both launchers above native overlays, with the active panel last.
             id top=series?run:![kit isHidden]?kit:expanded?box:pro;
+            if([[host subviews] lastObject]!=top){
+             [host bringSubviewToFront:guide];[host bringSubviewToFront:scope];
+             [host bringSubviewToFront:hud];[host bringSubviewToFront:level];
+             [host bringSubviewToFront:kitButton];[host bringSubviewToFront:pro];
+            }
+            [pro setSelected:expanded];[kitButton setSelected:![kit isHidden]];
             if([[host subviews] lastObject]!=top)[host bringSubviewToFront:top];
         }
     } @finally {busy=0;}
@@ -229,10 +248,10 @@ static void restoreExposure(id c) {
     if(!d) return;
     id names[]={@"Shutter",@"Gain",@"Bias",@"AE lock",@"Focus X",@"Focus Y",@"Meter X",@"Meter Y",@"Temp",@"Sat",@"Contrast",@"WB lock",@"Zoom",@"Timer",@"Grid",@"AF lock"};
     for(int i=0;i<4;i++){
-        [tabs[i] setBackgroundColor:i==field/4?accent:keyColor];
-        [tabs[i] setTitleColor:i==field/4?dark:white forState:0];
+        [tabs[i] setSelected:i==field/4]; [items[i] setSelected:i==field%4];
+        [tabs[i] setTitleColor:white forState:0];
         [items[i] setTitle:names[field/4*4+i] forState:0];
-        [items[i] setTitleColor:i==field%4?accent:white forState:0];
+        [items[i] setTitleColor:white forState:0];
     }
     BOOL toggle=field==AE||field==AF||field==WB||field==Grid;
     [minus setHidden:toggle];[plus setHidden:toggle];[slider setHidden:toggle];
@@ -435,6 +454,12 @@ static void activity(id app,SEL sel,id event){
  sendEvent(app,sel,event);
 }
 static char key;
+static id (*nativeHit)(id,SEL,Point,id);
+static id cameraHit(id view,SEL s,Point p,id e){
+ FCPanel *panel=objc_getAssociatedObject(view,&key);
+ id hit=[panel targetAt:p event:e];
+ return hit?:nativeHit(view,s,p,e);
+}
 static void (*oldLayout)(id,SEL);
 static void refreshView(id view) {
     @try {
@@ -525,5 +550,7 @@ __attribute__((constructor)) static void loadPanel(void) {
     oldStop=method_setImplementation(c,stop);
     oldMove=method_setImplementation(d,move);
     oldLayout=method_setImplementation(m,layout);
-    syslog(5,"FineCamera: loaded 1.1.1");
+    void *hit=class_getInstanceMethod(cls,@selector(hitTest:withEvent:));
+    if(hit&&!strcmp(method_getTypeEncoding(hit),"@20@0:4{CGPoint=ff}8@16"))nativeHit=method_setImplementation(hit,cameraHit);
+    syslog(5,"FineCamera: loaded 1.2.0");
 }

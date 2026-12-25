@@ -83,8 +83,8 @@
 - (void)kitAction:(int)n {
  [self wake];
  if(n==99){[self stopSeries];return;}
- if(n==2){[kit setHidden:![kit isHidden]];expanded=0;[self layout];return;}
- [kit setHidden:1];
+ if(n==2){BOOL opening=[kit isHidden];expanded=0;[box setHidden:1];[kit setHidden:!opening];[self layout];syslog(5,"FineCamera: Kit visible=%d",![kit isHidden]);return;}
+ [kit setHidden:1];[kitButton setSelected:0];
  id d=[ctl currentDevice];
  if(n>=50&&n<=53){[self scopeMode:n-49];return;}
  if(n==54){[self guides];return;}

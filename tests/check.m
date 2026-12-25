@@ -5,6 +5,23 @@ extern int printf(const char*,...);
 extern int fflush(void*);
 extern char *dlerror(void);
 @interface NSObject (Test)
+- (void)layout;
+- (void)layoutForOrientation:(int)i;
+- (id)actionsForTarget:(id)o forControlEvent:(unsigned)i;
+- (id)performSelector:(SEL)s withObject:(id)o;
++ (id)array;
++ (id)emptyGroupSpecifier;
+- (void)addObject:(id)x;
+- (id)viewWithTag:(int)t;
+- (void)finishShowingListView;
+- (BOOL)isEqualToString:(id)b;
+- (id)targetAt:(Point)p event:(id)e;
+- (void)sendActionsForControlEvents:(unsigned)e;
+- (id)specifiers;
+- (int)cellType;
+- (id)name;
+- (id)readStudio:(id)s;
+- (BOOL)boolValue;
 - (void)setValue:(id)v forKey:(id)k;
 - (void)open:(id)b;
 - (void)close:(id)b;
@@ -34,6 +51,17 @@ extern char *dlerror(void);
 extern id objc_allocateClassPair(id,const char*,unsigned);extern void objc_registerClassPair(id);
 extern BOOL class_addMethod(id,SEL,void*,const char*);
 static id dev;
+static id fakeRows(id o,SEL s){
+ static id a;
+ if(!a){a=[C(NSMutableArray)array];[a addObject:[C(PSSpecifier)emptyGroupSpecifier]];[a addObject:[C(PSSpecifier)emptyGroupSpecifier]];}
+ return a;
+}
+static void click(id target,id p){
+ id actions=[target actionsForTarget:p forControlEvent:64];
+ if([actions count]!=1||![[actions lastObject]isEqualToString:@"pressed:"]){printf("no action");return;}
+ [p performSelector:@selector(pressed:) withObject:target];
+}
+
 static id current(id o,SEL s){return dev;}
 static int zero(id o,SEL s){return 0;}
 static BOOL attached=1;static id win(id o,SEL s){return attached?o:0;}
